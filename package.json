@@ -12,7 +12,8 @@
     "check": "npm run lint && npm run typecheck && npm run test && npm run build",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "prebuild": "node scripts/build-offline.mjs"
+    "prebuild": "node scripts/build-offline.mjs",
+    "db:backup-test": "tsx --env-file=.env.local scripts/backup-restore-test.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.25.0",
@@ -42,6 +43,7 @@
     "eslint-config-next": "16.5.3",
     "fflate": "0.8.4",
     "tailwindcss": "4.3.5",
+    "tsx": "4.23.18",
     "typescript": "6.0.3",
     "vitest": "4.1.12"
   }
