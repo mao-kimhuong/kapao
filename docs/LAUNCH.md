@@ -15,6 +15,8 @@ Status of the "Before public launch" list in PLAN.md. ✅ done in code · 👤 y
 
 ## Also before launch
 
+- **Check production settings** without printing secrets: `npx vercel@latest env pull .env.production.check --environment=production`, then `node scripts/check-production-env.mjs .env.production.check`, then delete the file. It confirms production is the Neon default branch (not dev), sign-in and data share that branch, `NEON_BRANCH_ID` matches it, Google uses your own keys (`standard`, not `shared`), and no secret is copied from dev.
+
 - Run every migration on production: `DATABASE_URL=<production> npm run db:migrate` (ask before doing it; dev has 0000–0009).
 - Set all environment variables in Vercel (see `.env.example`), with **different** secrets from dev.
 - Use a separate Telegram bot for production and run `scripts/telegram-setup.mjs` with the production URL.
