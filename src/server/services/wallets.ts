@@ -22,7 +22,8 @@ export type Wallet = {
 
 /**
  * Balance per currency, in SQL: opening + income - expense
- * + transfers in - transfers out. Deleted rows are skipped.
+ * + transfers in - transfers out + money borrowed - money lent
+ * + repayments received - repayments made. Deleted rows are skipped.
  */
 function balance(currency: "USD" | "KHR"): SQL<string> {
   // Written out with the table name: Drizzle leaves it off in one-table
@@ -40,7 +41,12 @@ function balance(currency: "USD" | "KHR"): SQL<string> {
           and x.to_currency = ${currency} and x.deleted_at is null), 0)
     - coalesce((select sum(x.from_amount) from transfers x
         where x.user_id = ${wUser} and x.from_wallet_id = ${wId}
-          and x.from_currency = ${currency} and x.deleted_at is null), 0))::text`;
+          and x.from_currency = ${currency} and x.deleted_at is null), 0)
+    + coalesce((select sum(case when d.direction = 'i_owe' then d.amount else -d.amount end) from debts d
+        where d.user_id = ${wUser} and d.wallet_id = ${wId} and d.currency = ${currency}), 0)
+    + coalesce((select sum(case when d.direction = 'owed_to_me' then p.amount else -p.amount end)
+        from debt_payments p join debts d on d.id = p.debt_id and d.user_id = p.user_id
+        where p.user_id = ${wUser} and p.wallet_id = ${wId} and d.currency = ${currency}), 0))::text`;
 }
 
 const walletColumns = {
@@ -176,7 +182,9 @@ export async function removeWallet(userId: string, walletId: string): Promise<"d
     sql`select exists (select 1 from transactions where user_id = ${userId}::uuid and wallet_id = ${walletId}::uuid)
          or exists (select 1 from transfers where user_id = ${userId}::uuid
                     and (from_wallet_id = ${walletId}::uuid or to_wallet_id = ${walletId}::uuid))
-         or exists (select 1 from recurring_rules where user_id = ${userId}::uuid and wallet_id = ${walletId}::uuid) as used`,
+         or exists (select 1 from recurring_rules where user_id = ${userId}::uuid and wallet_id = ${walletId}::uuid)
+         or exists (select 1 from debts where user_id = ${userId}::uuid and wallet_id = ${walletId}::uuid)
+         or exists (select 1 from debt_payments where user_id = ${userId}::uuid and wallet_id = ${walletId}::uuid) as used`,
   );
   if (used?.used) {
     if (!wallet.archived) await setWalletArchived(userId, walletId, true);

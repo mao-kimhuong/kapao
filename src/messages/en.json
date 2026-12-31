@@ -377,5 +377,33 @@
     "empty": "No saving goals yet.",
     "deleted": "Goal deleted.",
     "withdrawTooMuch": "You cannot take out more than was saved."
+  },
+  "debts": {
+    "title": "Debts",
+    "intro": "Money you lent or borrowed. It moves your wallet balances but is not income or spending.",
+    "add": "Add debt",
+    "edit": "Edit debt",
+    "owedToMe": "Owed to me",
+    "iOwe": "I owe",
+    "owedToMeHelp": "I lent money: it leaves my wallet now.",
+    "iOweHelp": "I borrowed money: it comes into my wallet now.",
+    "person": "Who",
+    "date": "Date",
+    "due": "Due date",
+    "dueOn": "Due {date}",
+    "overdue": "Overdue since {date}",
+    "remaining": "{amount} left",
+    "settled": "Paid in full",
+    "paidOf": "{paid} of {amount} paid",
+    "payment": "Add payment",
+    "paymentReceived": "Payment received",
+    "paymentMade": "Payment made",
+    "payments": "Payments",
+    "noPayments": "No payments yet.",
+    "empty": "No debts. Nice.",
+    "totalOwedToMe": "Owed to me",
+    "totalIOwe": "I owe",
+    "tooMuch": "The payment is more than what is left.",
+    "deleteHelp": "Deleting a debt also deletes its payments, and wallet balances move back."
   }
 }

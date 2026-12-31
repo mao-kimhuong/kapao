@@ -6,6 +6,7 @@ import { THEME_COOKIE } from "@/lib/theme";
 import { getAuth, requireUser } from "@/server/auth";
 import { deleteAllUserData } from "@/server/services/account";
 import { copyBudgets, removeBudget, setBudget } from "@/server/services/budgets";
+import { addDebtPayment, createDebt, deleteDebt, deleteDebtPayment, updateDebt } from "@/server/services/debts";
 import { addGoalDeposit, createGoal, deleteGoal, deleteGoalDeposit, updateGoal } from "@/server/services/goals";
 import { createRecurring, deleteRecurring, setRecurringPaused, updateRecurring } from "@/server/services/recurring";
 import {
@@ -220,4 +221,26 @@ export async function addGoalDepositAction(goalId: string, input: Record<string,
 
 export async function deleteGoalDepositAction(id: string) {
   return run((userId) => deleteGoalDeposit(userId, id));
+}
+
+export async function saveDebt(input: Record<string, unknown>, id?: string) {
+  return run(async (userId) => {
+    const debt = id ? await updateDebt(userId, id, input) : await createDebt(userId, input);
+    return { id: debt.id };
+  });
+}
+
+export async function deleteDebtAction(id: string) {
+  return run((userId) => deleteDebt(userId, id));
+}
+
+export async function addDebtPaymentAction(debtId: string, input: Record<string, unknown>) {
+  return run(async (userId) => {
+    await addDebtPayment(userId, debtId, input);
+    return null;
+  });
+}
+
+export async function deleteDebtPaymentAction(id: string) {
+  return run((userId) => deleteDebtPayment(userId, id));
 }

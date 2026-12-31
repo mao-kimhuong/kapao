@@ -343,3 +343,67 @@ export const goalDeposits = pgTable(
     check("goal_deposits_amount", sql`${t.amount} > 0`),
   ],
 );
+
+/**
+ * Money lent or borrowed. It moves wallet balances but is never income or
+ * spending. "owed_to_me": I lent it (money left my wallet).
+ * "i_owe": I borrowed it (money came into my wallet).
+ */
+export const debts = pgTable(
+  "debts",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: userId(),
+    direction: text("direction").notNull(),
+    person: text("person").notNull(),
+    amount: money("amount").notNull(),
+    currency: text("currency").notNull(),
+    walletId: uuid("wallet_id").notNull(),
+    date: date("date", { mode: "string" }).notNull(),
+    dueDate: date("due_date", { mode: "string" }),
+    note: text("note"),
+    ...timestamps,
+  },
+  (t) => [
+    index("debts_user_idx").on(t.userId),
+    unique("debts_user_id_id").on(t.userId, t.id),
+    foreignKey({
+      name: "debts_wallet_fk",
+      columns: [t.userId, t.walletId],
+      foreignColumns: [wallets.userId, wallets.id],
+    }),
+    check("debts_direction", sql`${t.direction} in ('i_owe', 'owed_to_me')`),
+    check("debts_currency", sql`${t.currency} in ('USD', 'KHR')`),
+    check("debts_amount", sql`${t.amount} > 0`),
+    check("debts_whole_khr", sql`${t.currency} <> 'KHR' or ${t.amount} = trunc(${t.amount})`),
+  ],
+);
+
+/** A part payment of a debt, in the debt's currency, through a wallet. */
+export const debtPayments = pgTable(
+  "debt_payments",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: userId(),
+    debtId: uuid("debt_id").notNull(),
+    walletId: uuid("wallet_id").notNull(),
+    amount: money("amount").notNull(),
+    date: date("date", { mode: "string" }).notNull(),
+    note: text("note"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("debt_payments_user_debt_idx").on(t.userId, t.debtId),
+    foreignKey({
+      name: "debt_payments_debt_fk",
+      columns: [t.userId, t.debtId],
+      foreignColumns: [debts.userId, debts.id],
+    }).onDelete("cascade"),
+    foreignKey({
+      name: "debt_payments_wallet_fk",
+      columns: [t.userId, t.walletId],
+      foreignColumns: [wallets.userId, wallets.id],
+    }),
+    check("debt_payments_amount", sql`${t.amount} > 0`),
+  ],
+);
