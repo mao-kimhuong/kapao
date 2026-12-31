@@ -12,8 +12,8 @@ export function scrub(text: string, max = 300): string {
     .replace(/\b[A-Za-z0-9_-]{24,}\b/g, "[token]")
     .replace(/"[^"]*"|'[^']*'|“[^”]*”/g, "[text]")
     .replace(/\([^()]*\)/g, "(…)")
-    .replace(/[ក-៿᧠-᧿]+/g, "[km]")
     .replace(/[$៛]?\d[\d,.:/-]*/g, "[n]")
+    .replace(/[ក-៿᧠-᧿]+/g, "[km]")
     .replace(/\s+/g, " ")
     .trim()
     .slice(0, max);
