@@ -4,6 +4,7 @@ import { PageHeader } from "@/components/page-header";
 import { Link } from "@/i18n/navigation";
 import { formatMoney } from "@/lib/money";
 import { getContext } from "@/server/context";
+import { listSharedWithMe } from "@/server/services/sharing";
 import { listTransfers } from "@/server/services/transfers";
 import { listWallets } from "@/server/services/wallets";
 import { TransferList } from "./transfer-list";
@@ -16,9 +17,10 @@ export async function generateMetadata() {
 export default async function WalletsPage() {
   const { userId } = await getContext();
   const t = await getTranslations();
-  const [wallets, transfers] = await Promise.all([
+  const [wallets, transfers, sharedWithMe] = await Promise.all([
     listWallets(userId, { includeArchived: true }),
     listTransfers(userId, { limit: 20 }),
+    listSharedWithMe(userId),
   ]);
   const active = wallets.filter((w) => !w.archived);
   const archived = wallets.filter((w) => w.archived);
@@ -54,6 +56,31 @@ export default async function WalletsPage() {
         </Link>
       </div>
       <ul className="flex flex-col gap-2">{active.map(card)}</ul>
+
+      {sharedWithMe.length > 0 ? (
+        <section className="flex flex-col gap-2">
+          <h2 className="text-lg leading-8 font-semibold">{t("sharing.sharedWithMe")}</h2>
+          <ul className="flex flex-col gap-2">
+            {sharedWithMe.map((s) => (
+              <li key={s.wallet.id}>
+                <Link href={`/shared/${s.wallet.id}`} className="flex min-h-16 items-center gap-3 rounded-[16px] bg-surface px-4 py-3">
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-semibold">{s.wallet.name}</p>
+                    <p className="truncate text-sm leading-6 text-muted">
+                      {t("sharing.sharedBy", { name: s.ownerName })} · {t(`sharing.${s.role}`)}
+                    </p>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-lg leading-7 font-semibold whitespace-nowrap">{formatMoney(s.wallet.balanceUsd, "USD")}</p>
+                    <p className="whitespace-nowrap text-muted">{formatMoney(s.wallet.balanceKhr, "KHR")}</p>
+                  </div>
+                  <ChevronRight size={20} aria-hidden className="text-muted" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
       {archived.length > 0 ? (
         <details>

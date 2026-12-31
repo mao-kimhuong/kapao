@@ -3,7 +3,7 @@
 import { Calendar, Delete, Sparkles, Trash2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState, useTransition } from "react";
-import { removeTransaction, saveTransaction } from "@/app/[locale]/(app)/actions";
+import { deleteSharedRecordAction, removeTransaction, saveSharedRecord, saveTransaction } from "@/app/[locale]/(app)/actions";
 import { Link, useRouter } from "@/i18n/navigation";
 import { formatShortDate } from "@/lib/dates";
 import { convert, formatMoney, formatTyped, otherCurrency, SYMBOL, type Currency } from "@/lib/money";
@@ -31,6 +31,8 @@ export type RecordFormProps = {
   notice?: string;
   /** Link to the AI helper, shown when AI is on */
   aiLink?: string;
+  /** A record in someone's shared wallet: saved through the sharing permission check */
+  sharedWalletId?: string;
 };
 
 const MAX_DIGITS = 9;
@@ -49,7 +51,7 @@ function typedValue(raw: string): string {
   return raw.endsWith(".") ? raw.slice(0, -1) : raw;
 }
 
-export function RecordForm({ id, initial, categories, wallets, rate, today, notice, aiLink }: RecordFormProps) {
+export function RecordForm({ id, initial, categories, wallets, rate, today, notice, aiLink, sharedWalletId }: RecordFormProps) {
   const t = useTranslations();
   const locale = useLocale();
   const router = useRouter();
@@ -66,6 +68,7 @@ export function RecordForm({ id, initial, categories, wallets, rate, today, noti
   const clientId = useRef<string>(null);
   const dateInput = useRef<HTMLInputElement>(null);
 
+  const backHref = sharedWalletId ? `/shared/${sharedWalletId}` : id ? "/history" : "/";
   const shown = categories.filter((c) => c.type === type);
   const chosen = categoryId && shown.some((c) => c.id === categoryId) ? categoryId : (shown[0]?.id ?? null);
   const other = otherCurrency(currency);
@@ -83,15 +86,15 @@ export function RecordForm({ id, initial, categories, wallets, rate, today, noti
     clientId.current ??= crypto.randomUUID();
     setError(null);
     start(async () => {
-      const result = await saveTransaction(
-        { type, amount, currency, categoryId: chosen, walletId, note, date, clientId: clientId.current },
-        id,
-      );
+      const payload = { type, amount, currency, categoryId: chosen, walletId, note, date, clientId: clientId.current };
+      const result = sharedWalletId
+        ? await saveSharedRecord(sharedWalletId, payload, id)
+        : await saveTransaction(payload, id);
       if (!result.ok) {
         setError(t(`errors.${result.error}`));
         return;
       }
-      router.push(id ? "/history" : "/");
+      router.push(backHref);
     });
   };
 
@@ -123,7 +126,7 @@ export function RecordForm({ id, initial, categories, wallets, rate, today, noti
 
   return (
     <div className="flex flex-1 flex-col gap-3">
-      <PageHeader title={t(id ? "add.editTitle" : "add.title")} closeHref={id ? "/history" : "/"} closeLabel={t("common.close")}>
+      <PageHeader title={t(id ? "add.editTitle" : "add.title")} closeHref={backHref} closeLabel={t("common.close")}>
         {id ? (
           <button
             type="button"
@@ -131,8 +134,8 @@ export function RecordForm({ id, initial, categories, wallets, rate, today, noti
             className="-mr-3 flex h-12 w-12 items-center justify-center text-danger"
             onClick={() =>
               start(async () => {
-                const result = await removeTransaction(id);
-                if (result.ok) router.push(`/history?deleted=${id}`);
+                const result = sharedWalletId ? await deleteSharedRecordAction(sharedWalletId, id) : await removeTransaction(id);
+                if (result.ok) router.push(sharedWalletId ? backHref : `/history?deleted=${id}`);
                 else setError(t(`errors.${result.error}`));
               })
             }

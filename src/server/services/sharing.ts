@@ -268,6 +268,14 @@ export async function listSharedRecords(
   };
 }
 
+/** One record of a shared wallet, for anyone who can see the wallet. */
+export async function getSharedRecord(actorId: string, walletId: string, recordId: string): Promise<Transaction> {
+  const access = await requireWalletAccess(actorId, walletId, "view");
+  const record = await getTransaction(access.ownerId, recordId);
+  if (record.walletId !== walletId) throw new ServiceError("not_found");
+  return record;
+}
+
 /** A record written into a shared wallet. It goes into the owner's books, marked with its author. */
 export async function addSharedRecord(actorId: string, walletId: string, input: unknown): Promise<Transaction> {
   const access = await requireWalletAccess(actorId, walletId, "add");

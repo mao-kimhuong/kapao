@@ -5,7 +5,9 @@ import { Link } from "@/i18n/navigation";
 import { formatMoney } from "@/lib/money";
 import { getContext } from "@/server/context";
 import { ServiceError } from "@/server/services/errors";
+import { listInvites, listMembers } from "@/server/services/sharing";
 import { getWallet } from "@/server/services/wallets";
+import { SharingPanel } from "./sharing-panel";
 import { WalletForm } from "../wallet-form";
 
 export async function generateMetadata() {
@@ -33,6 +35,13 @@ export default async function EditWalletPage({ params }: PageProps<"/[locale]/wa
         </Link>
       </div>
       <WalletForm wallet={wallet} />
+      {wallet.archived ? null : (
+        <SharingPanel
+          walletId={wallet.id}
+          members={await listMembers(userId, wallet.id)}
+          invites={await listInvites(userId, wallet.id)}
+        />
+      )}
     </div>
   );
 }

@@ -10,6 +10,7 @@ import {
   cancelInvite,
   createInvite,
   deleteSharedRecord,
+  getSharedRecord,
   getSharedWallet,
   leaveWallet,
   listInvites,
@@ -165,6 +166,8 @@ describe("can add", () => {
 
   it("cannot reach a record through another wallet id", async () => {
     const elsewhere = await addSharedRecord(owner, privateWallet.id, record());
+    await expect(getSharedRecord(editor, shared.id, elsewhere.id)).rejects.toThrow("not_found");
+    await expect(getSharedRecord(outsider, shared.id, elsewhere.id)).rejects.toThrow("not_found");
     await expect(deleteSharedRecord(editor, shared.id, elsewhere.id)).rejects.toThrow("not_found");
     await expect(deleteSharedRecord(editor, privateWallet.id, elsewhere.id)).rejects.toThrow("not_found");
   });

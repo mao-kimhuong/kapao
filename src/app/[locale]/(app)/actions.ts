@@ -20,6 +20,17 @@ import {
 import { ServiceError, type ServiceErrorCode } from "@/server/services/errors";
 import { updateSettings } from "@/server/services/settings";
 import {
+  acceptInvite,
+  addSharedRecord,
+  cancelInvite,
+  createInvite,
+  deleteSharedRecord,
+  leaveWallet,
+  removeMember,
+  setMemberRole,
+  updateSharedRecord,
+} from "@/server/services/sharing";
+import {
   createTransaction,
   deleteTransaction,
   listTransactions,
@@ -269,4 +280,46 @@ export async function aiDraftFromFile(form: FormData) {
 
 export async function aiMonthSummary(month: string, locale: string) {
   return run((userId) => monthSummary(userId, String(month), locale === "en" ? "en" : "km"), false);
+}
+
+// Shared wallets (stage 5). Every action goes through the sharing service's permission check.
+
+export async function createInviteAction(walletId: string, role: string) {
+  return run(async (userId) => {
+    const { token } = await createInvite(userId, String(walletId), role);
+    return { token };
+  });
+}
+
+export async function cancelInviteAction(walletId: string, inviteId: string) {
+  return run((userId) => cancelInvite(userId, String(walletId), String(inviteId)));
+}
+
+export async function setMemberRoleAction(walletId: string, memberId: string, role: string) {
+  return run((userId) => setMemberRole(userId, String(walletId), String(memberId), role));
+}
+
+export async function removeMemberAction(walletId: string, memberId: string) {
+  return run((userId) => removeMember(userId, String(walletId), String(memberId)));
+}
+
+export async function leaveWalletAction(walletId: string) {
+  return run((userId) => leaveWallet(userId, String(walletId)));
+}
+
+export async function acceptInviteAction(token: string) {
+  return run((userId) => acceptInvite(userId, String(token)));
+}
+
+export async function saveSharedRecord(walletId: string, input: unknown, id?: string) {
+  return run(async (userId) => {
+    const t = id
+      ? await updateSharedRecord(userId, String(walletId), String(id), input)
+      : await addSharedRecord(userId, String(walletId), input);
+    return { id: t.id };
+  });
+}
+
+export async function deleteSharedRecordAction(walletId: string, id: string) {
+  return run((userId) => deleteSharedRecord(userId, String(walletId), String(id)));
 }
