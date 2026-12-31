@@ -357,5 +357,25 @@
     "resume": "Resume",
     "empty": "No recurring records yet.",
     "deleted": "Recurring record deleted. Records already made stay."
+  },
+  "goals": {
+    "title": "Saving goals",
+    "intro": "Save towards something. Deposits here are notes: they do not move money between wallets.",
+    "add": "Add goal",
+    "edit": "Edit goal",
+    "name": "What are you saving for?",
+    "target": "Target",
+    "deadline": "By",
+    "savedOf": "{saved} of {target}",
+    "left": "{amount} to go",
+    "done": "Reached",
+    "by": "By {date}",
+    "deposit": "Add money",
+    "withdraw": "Take out",
+    "deposits": "History",
+    "noDeposits": "No deposits yet.",
+    "empty": "No saving goals yet.",
+    "deleted": "Goal deleted.",
+    "withdrawTooMuch": "You cannot take out more than was saved."
   }
 }

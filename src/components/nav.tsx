@@ -1,6 +1,6 @@
 "use client";
 
-import { ChartColumn, House, List, PiggyBank, Plus, Repeat, SlidersHorizontal, Wallet } from "lucide-react";
+import { ChartColumn, Goal, House, List, PiggyBank, Plus, Repeat, SlidersHorizontal, Wallet } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Link, usePathname } from "@/i18n/navigation";
 import { Logo } from "./logo";
@@ -12,6 +12,7 @@ const ITEMS = [
   { href: "/wallets", key: "wallets", Icon: Wallet },
   { href: "/budgets", key: "budgets", Icon: PiggyBank },
   { href: "/recurring", key: "recurring", Icon: Repeat },
+  { href: "/goals", key: "goals", Icon: Goal },
   { href: "/settings", key: "settings", Icon: SlidersHorizontal },
 ] as const;
 

@@ -3,7 +3,7 @@ import { db, schema } from "../db";
 import { checkUserId } from "./errors";
 
 const {
-  transactions, transfers, categories, wallets, userSettings, telegramLinks, telegramLinkCodes, telegramDrafts, budgets, recurringRules,
+  transactions, transfers, categories, wallets, userSettings, telegramLinks, telegramLinkCodes, telegramDrafts, budgets, recurringRules, goals,
 } = schema;
 
 /** Guards spreadsheet apps against formula injection (=, +, -, @ ...). */
@@ -54,6 +54,7 @@ export async function deleteAllUserData(userId: string): Promise<void> {
   await db().delete(telegramDrafts).where(eq(telegramDrafts.userId, userId));
   await db().delete(budgets).where(eq(budgets.userId, userId));
   await db().delete(recurringRules).where(eq(recurringRules.userId, userId));
+  await db().delete(goals).where(eq(goals.userId, userId));
   await db().delete(transactions).where(eq(transactions.userId, userId));
   await db().delete(transfers).where(eq(transfers.userId, userId));
   await db().delete(categories).where(eq(categories.userId, userId));

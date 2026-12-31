@@ -6,6 +6,7 @@ import { THEME_COOKIE } from "@/lib/theme";
 import { getAuth, requireUser } from "@/server/auth";
 import { deleteAllUserData } from "@/server/services/account";
 import { copyBudgets, removeBudget, setBudget } from "@/server/services/budgets";
+import { addGoalDeposit, createGoal, deleteGoal, deleteGoalDeposit, updateGoal } from "@/server/services/goals";
 import { createRecurring, deleteRecurring, setRecurringPaused, updateRecurring } from "@/server/services/recurring";
 import {
   createCategory,
@@ -197,4 +198,26 @@ export async function pauseRecurring(id: string, paused: boolean) {
 
 export async function deleteRecurringAction(id: string) {
   return run((userId) => deleteRecurring(userId, id));
+}
+
+export async function saveGoal(input: Record<string, unknown>, id?: string) {
+  return run(async (userId) => {
+    const goal = id ? await updateGoal(userId, id, input) : await createGoal(userId, input);
+    return { id: goal.id };
+  });
+}
+
+export async function deleteGoalAction(id: string) {
+  return run((userId) => deleteGoal(userId, id));
+}
+
+export async function addGoalDepositAction(goalId: string, input: Record<string, unknown>) {
+  return run(async (userId) => {
+    await addGoalDeposit(userId, goalId, input);
+    return null;
+  });
+}
+
+export async function deleteGoalDepositAction(id: string) {
+  return run((userId) => deleteGoalDeposit(userId, id));
 }

@@ -298,3 +298,48 @@ export const recurringRules = pgTable(
     check("recurring_end", sql`${t.endDate} is null or ${t.endDate} >= ${t.startDate}`),
   ],
 );
+
+/** A saving goal. Progress is the sum of its deposits minus withdrawals, in SQL. */
+export const goals = pgTable(
+  "goals",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: userId(),
+    name: text("name").notNull(),
+    target: money("target").notNull(),
+    currency: text("currency").notNull(),
+    deadline: date("deadline", { mode: "string" }),
+    ...timestamps,
+  },
+  (t) => [
+    index("goals_user_idx").on(t.userId),
+    unique("goals_user_id_id").on(t.userId, t.id),
+    check("goals_target", sql`${t.target} > 0`),
+    check("goals_currency", sql`${t.currency} in ('USD', 'KHR')`),
+    check("goals_whole_khr", sql`${t.currency} <> 'KHR' or ${t.target} = trunc(${t.target})`),
+  ],
+);
+
+export const goalDeposits = pgTable(
+  "goal_deposits",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: userId(),
+    goalId: uuid("goal_id").notNull(),
+    kind: text("kind").notNull().default("deposit"),
+    amount: money("amount").notNull(),
+    date: date("date", { mode: "string" }).notNull(),
+    note: text("note"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("goal_deposits_user_goal_idx").on(t.userId, t.goalId),
+    foreignKey({
+      name: "goal_deposits_goal_fk",
+      columns: [t.userId, t.goalId],
+      foreignColumns: [goals.userId, goals.id],
+    }).onDelete("cascade"),
+    check("goal_deposits_kind", sql`${t.kind} in ('deposit', 'withdraw')`),
+    check("goal_deposits_amount", sql`${t.amount} > 0`),
+  ],
+);
