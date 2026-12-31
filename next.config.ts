@@ -5,6 +5,10 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   // Dev logs print Server Function arguments (amounts, notes). Never log them.
   logging: { serverFunctions: false },
+  // pdfkit reads its own files at runtime; keep it out of the bundle
+  serverExternalPackages: ["pdfkit"],
+  // The PDF export embeds these fonts, read from disk at runtime
+  outputFileTracingIncludes: { "/api/export/pdf": ["./src/server/export/fonts/*.ttf"] },
   turbopack: {
     rules: {
       "*.css": {

@@ -3,7 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { LanguageSwitch } from "@/components/language-switch";
 import { PageHeader } from "@/components/page-header";
 import { Link } from "@/i18n/navigation";
-import { DEFAULT_TIME_ZONE } from "@/lib/dates";
+import { DEFAULT_TIME_ZONE, todayIn } from "@/lib/dates";
 import { getContext } from "@/server/context";
 import { getLinkForUser } from "@/server/services/telegram";
 import { telegramConfigured } from "@/server/telegram/api";
@@ -20,7 +20,8 @@ export async function generateMetadata() {
 }
 
 export default async function SettingsPage() {
-  const { user, userId, settings } = await getContext();
+  const { user, userId, settings, locale } = await getContext();
+  const thisMonth = todayIn(settings.timezone).slice(0, 7);
   const telegram = await getLinkForUser(userId);
   const t = await getTranslations();
   const zones = Intl.supportedValuesOf("timeZone");
@@ -59,13 +60,39 @@ export default async function SettingsPage() {
             <ChevronRight size={20} aria-hidden className="text-muted" />
           </Link>
         ))}
+      </section>
+
+      <section className="flex flex-col gap-2">
+        <h2 className="text-lg font-semibold">{t("export.title")}</h2>
         <a href="/api/export" download className="flex min-h-14 items-center justify-between gap-3 rounded-[16px] bg-surface px-4 py-2">
           <span>
-            <span className="block font-semibold">{t("settings.export")}</span>
+            <span className="block font-semibold">{t("export.csv")}</span>
             <span className="block text-sm text-muted">{t("settings.exportHelp")}</span>
           </span>
           <Download size={20} aria-hidden className="flex-none text-muted" />
         </a>
+        <a href={`/api/export/xlsx?lang=${locale}`} download className="flex min-h-14 items-center justify-between gap-3 rounded-[16px] bg-surface px-4 py-2">
+          <span>
+            <span className="block font-semibold">{t("export.excel")}</span>
+            <span className="block text-sm text-muted">{t("export.excelHelp")}</span>
+          </span>
+          <Download size={20} aria-hidden className="flex-none text-muted" />
+        </a>
+        <form action="/api/export/pdf" method="get" className="flex flex-col gap-2 rounded-[16px] bg-surface px-4 py-3">
+          <span className="font-semibold">{t("export.pdf")}</span>
+          <span className="text-sm text-muted">{t("export.pdfHelp")}</span>
+          <input type="hidden" name="lang" value={locale} />
+          <div className="flex flex-wrap items-end gap-2">
+            <label className="flex flex-col gap-1">
+              <span className="text-sm text-muted">{t("export.month")}</span>
+              <input type="month" name="m" required defaultValue={thisMonth} max={thisMonth} className="field" />
+            </label>
+            <button type="submit" className="btn btn-outline">
+              <Download size={20} aria-hidden />
+              {t("export.download")}
+            </button>
+          </div>
+        </form>
       </section>
 
       <section className="flex flex-col gap-3">

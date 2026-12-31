@@ -109,3 +109,20 @@ export async function getReport(userId: string, kind: PeriodKind, period: string
   ]);
   return { kind, period, from, to, totals: current, previous, byCategory: categories, series: points };
 }
+
+/** Income and spending per month for all time, newest first (for exports). */
+export async function monthlyTotals(userId: string): Promise<(SeriesPoint & { netUsd: string; netKhr: string })[]> {
+  checkUserId(userId);
+  return rows(sql`
+    select to_char(t.date, 'YYYY-MM') as key,
+      coalesce(sum(${USD}) filter (where t.type = 'expense'), 0)::text as "expenseUsd",
+      coalesce(sum(${KHR}) filter (where t.type = 'expense'), 0)::text as "expenseKhr",
+      coalesce(sum(${USD}) filter (where t.type = 'income'), 0)::text as "incomeUsd",
+      coalesce(sum(${KHR}) filter (where t.type = 'income'), 0)::text as "incomeKhr",
+      coalesce(sum(case when t.type = 'income' then ${USD} else -(${USD}) end), 0)::text as "netUsd",
+      coalesce(sum(case when t.type = 'income' then ${KHR} else -(${KHR}) end), 0)::text as "netKhr"
+    from transactions t
+    where t.user_id = ${userId}::uuid and t.deleted_at is null
+    group by 1
+    order by 1 desc`);
+}

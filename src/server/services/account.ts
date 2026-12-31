@@ -1,4 +1,5 @@
 import { and, asc, eq, isNull } from "drizzle-orm";
+import { guardFormula } from "@/lib/spreadsheet";
 import { db, schema } from "../db";
 import { checkUserId } from "./errors";
 
@@ -6,10 +7,9 @@ const {
   transactions, transfers, categories, wallets, userSettings, telegramLinks, telegramLinkCodes, telegramDrafts, budgets, recurringRules, goals, debts,
 } = schema;
 
-/** Guards spreadsheet apps against formula injection (=, +, -, @ ...). */
+/** One CSV cell, quoted when needed and guarded against formula injection. */
 export function csvCell(value: string | null): string {
-  let text = value ?? "";
-  if (/^[=+\-@\t\r]/.test(text)) text = `'${text}`;
+  const text = guardFormula(value);
   return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 }
 
