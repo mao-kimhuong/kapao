@@ -2,6 +2,7 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import type { Update } from "grammy/types";
 import { cleanupTelegram, claimSummary, dueSummaries, forgetUpdate, markUpdateSeen } from "../services/telegram";
 import { handleUpdate, reportText, type BotApi } from "./bot";
+import { reportError } from "../report-error";
 import { cleanupRateLimits, hit, LIMITS } from "../services/rate-limit";
 
 /** Compares secrets in constant time. False when either is missing. */
@@ -43,7 +44,7 @@ export async function handleWebhookRequest(
     await handleUpdate(deps.api, update, deps.now);
   } catch (error) {
     await forgetUpdate(update.update_id);
-    console.error("telegram update failed:", error instanceof Error ? error.name : "unknown");
+    reportError(error, { where: "telegram-update" });
     return Response.json({ error: "failed" }, { status: 500 });
   }
   return Response.json({ ok: true });
@@ -61,7 +62,7 @@ export async function sendDailySummaries(api: BotApi, now = new Date()): Promise
     } catch (error) {
       // For example the user blocked the bot. Only the kind of error is logged.
       failed++;
-      console.error("telegram summary failed:", error instanceof Error ? error.name : "unknown");
+      reportError(error, { where: "telegram-summary" });
     }
   }
   await cleanupTelegram(now);

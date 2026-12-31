@@ -44,6 +44,7 @@ import { createLinkCode, setSummaryOn, unlinkTelegram } from "@/server/services/
 import { createTransfer, deleteTransfer, restoreTransfer } from "@/server/services/transfers";
 import { telegramConfigured } from "@/server/telegram/api";
 import { createWallet, removeWallet, setWalletArchived, updateWallet } from "@/server/services/wallets";
+import { reportError } from "@/server/report-error";
 
 export type ActionResult<T = null> = { ok: true; data: T } | { ok: false; error: ServiceErrorCode | "generic" };
 
@@ -62,7 +63,7 @@ async function run<T>(fn: (userId: string) => Promise<T>, refresh = true): Promi
   } catch (error) {
     if (error instanceof ServiceError) return { ok: false, error: error.code };
     // Log only the kind of error: never amounts, notes or other user data
-    console.error("action failed:", error instanceof Error ? error.name : "unknown");
+    reportError(error, { where: "server-action" });
     return { ok: false, error: "generic" };
   }
 }

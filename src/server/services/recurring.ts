@@ -9,6 +9,7 @@ import { checkUserId, idSchema, parse, ServiceError } from "./errors";
 import { getSettings } from "./settings";
 import { createTransaction } from "./transactions";
 import { assertOwnWallet } from "./wallets";
+import { reportError } from "../report-error";
 
 const { recurringRules, categories, wallets } = schema;
 
@@ -247,7 +248,7 @@ export async function runAllRecurring(now = new Date()): Promise<number> {
     try {
       created += await runRecurringForUser(userId, now);
     } catch (error) {
-      console.error("recurring failed:", error instanceof Error ? error.name : "unknown");
+      reportError(error, { where: "recurring-job" });
     }
   }
   return created;

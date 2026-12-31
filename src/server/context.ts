@@ -3,6 +3,7 @@ import { getLocale } from "next-intl/server";
 import { requireUser } from "./auth";
 import { runRecurringForUser } from "./services/recurring";
 import { ensureUserSetup, type Locale } from "./services/settings";
+import { reportError } from "./report-error";
 
 /**
  * The signed-in user and their settings for this request. Creates settings
@@ -14,7 +15,7 @@ export const getContext = cache(async () => {
   const settings = await ensureUserSetup(user.id, locale);
   // Catch up recurring records due today, in case the daily job has not run yet
   await runRecurringForUser(user.id).catch((error) =>
-    console.error("recurring catch-up failed:", error instanceof Error ? error.name : "unknown"),
+    reportError(error, { where: "recurring-catch-up" }),
   );
   return { user, userId: user.id, settings, locale };
 });

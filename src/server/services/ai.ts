@@ -12,6 +12,7 @@ import { listCategories, type Category } from "./categories";
 import { checkUserId, ServiceError } from "./errors";
 import { getReport } from "./reports";
 import { getSettings, type Locale } from "./settings";
+import { reportError } from "../report-error";
 
 const { aiSummaries } = schema;
 
@@ -78,7 +79,7 @@ async function withUsage<T>(
     await releaseAiUse(userId, usageId);
     if (error instanceof ServiceError) throw error;
     // Only the kind of error: never the content
-    console.error("ai call failed:", error instanceof Error ? error.name : "unknown");
+    reportError(error, { where: "ai" });
     throw new ServiceError("ai_failed");
   }
 }
