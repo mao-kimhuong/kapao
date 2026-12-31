@@ -65,3 +65,12 @@
 - **Leaving / deleting:** a member who leaves loses access; their records stay with the owner. Deleting a member's account clears `created_by` on their records in others' books. Deleting the owner's account removes the wallet, its records and memberships.
 - **Out of scope for now:** transfers and recurring rules stay owner-only; Telegram writes only to your own wallets; no undo for deleting a shared record; after signing in from an invitation link the person opens the link again (the auth middleware does not carry a return address).
 - **Not-found pages under a loading screen return HTTP 200** (Next streams the loading state before `notFound()`); the page shows "Page not found" and no data.
+
+## 2026-12-31 Before launch
+
+- **Error tracking: Vercel logs only** (user's choice). One scrubbed JSON line per error (`"app":"kapao"`), from `onRequestError`, every caught server error and browser error screens. The scrubber removes emails, numbers, quoted values, bracketed row data, Khmer text, tokens and query strings; paths have ids replaced by `:id`.
+- **Rate limits in Postgres** (`rate_limits`, fixed windows, one upsert per hit) instead of a new service. Keys are salted hashes. Neon Auth also has its own sign-in limit (about 5 tries per IP, seen in testing), which trips before ours; ours adds per-email and email-sending limits and covers writes and the bot.
+- **CSP with a per-request nonce** passed to Next.js through the request-header override that next-intl also uses; `style-src-attr 'unsafe-inline'` is allowed because progress bars and chart heights are style attributes.
+- **Account deletion deletes the login with the Neon API** (`DELETE /projects/{project}/branches/{branch}/auth/users/{id}`, beta). The user is signed out first, which ends the session.
+- **Backups:** Neon point-in-time restore is the main path; a logical export (`src/server/backup.ts`) is tested in CI with every table filled. Docker was not needed.
+- **Legal texts are drafts** with operator placeholders in `src/lib/legal.ts` and a visible DRAFT banner until reviewed.
