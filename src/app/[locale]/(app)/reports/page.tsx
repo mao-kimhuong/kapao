@@ -22,6 +22,8 @@ import { formatTotal, percentChange, roundForDisplay } from "@/lib/money";
 import { getContext } from "@/server/context";
 import { getReport, type SeriesPoint } from "@/server/services/reports";
 import { listTransactions } from "@/server/services/transactions";
+import { getAiStatus } from "@/server/services/ai-usage";
+import { AiSummary } from "./ai-summary";
 import { Bars, type Bar } from "./bars";
 
 export async function generateMetadata() {
@@ -40,9 +42,10 @@ export default async function ReportsPage({ searchParams }: PageProps<"/[locale]
   const period =
     typeof params.p === "string" && isValidPeriod(kind, params.p) ? params.p : periodOf(kind, today);
 
-  const [report, dayRecords] = await Promise.all([
+  const [report, dayRecords, ai] = await Promise.all([
     getReport(userId, kind, period),
     kind === "day" ? listTransactions(userId, { from: period, to: period, limit: 100 }) : null,
+    getAiStatus(userId),
   ]);
   const main = settings.mainCurrency;
   const total = (usd: string, khr: string, sign?: "plus" | "minus") => formatTotal({ usd, khr }, main, sign);
@@ -199,6 +202,8 @@ export default async function ReportsPage({ searchParams }: PageProps<"/[locale]
               </ul>
             )}
           </section>
+
+          {kind === "month" && ai.enabled ? <AiSummary key={period} month={period} consented={ai.consented} /> : null}
 
           {dayRecords ? (
             <section>

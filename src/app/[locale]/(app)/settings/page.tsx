@@ -12,7 +12,14 @@ import { SettingsForm } from "./settings-form";
 import { TelegramSection } from "./telegram-section";
 
 // Money tools, reachable on phones from Settings (the bottom bar has room for five)
-const TOOLS = ["wallets", "budgets", "recurring", "goals", "debts"] as const;
+const TOOLS = [
+  { href: "/wallets", key: "wallets" },
+  { href: "/budgets", key: "budgets" },
+  { href: "/recurring", key: "recurring" },
+  { href: "/goals", key: "goals" },
+  { href: "/debts", key: "debts" },
+  { href: "/assistant", key: "ai" },
+] as const;
 
 export async function generateMetadata() {
   const t = await getTranslations("settings");
@@ -55,8 +62,8 @@ export default async function SettingsPage() {
           <ChevronRight size={20} aria-hidden className="text-muted" />
         </Link>
         {TOOLS.map((tool) => (
-          <Link key={tool} href={`/${tool}`} className="flex min-h-14 items-center justify-between rounded-[16px] bg-surface px-4">
-            <span className="font-semibold">{t(`nav.${tool}`)}</span>
+          <Link key={tool.key} href={tool.href} className="flex min-h-14 items-center justify-between rounded-[16px] bg-surface px-4">
+            <span className="font-semibold">{t(`nav.${tool.key}`)}</span>
             <ChevronRight size={20} aria-hidden className="text-muted" />
           </Link>
         ))}

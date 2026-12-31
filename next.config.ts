@@ -7,6 +7,8 @@ const nextConfig: NextConfig = {
   logging: { serverFunctions: false },
   // pdfkit reads its own files at runtime; keep it out of the bundle
   serverExternalPackages: ["pdfkit"],
+  // Receipt photos (made smaller in the browser) and voice notes. Vercel allows 4.5 MB per request.
+  experimental: { serverActions: { bodySizeLimit: "4mb" } },
   // The PDF export embeds these fonts, read from disk at runtime
   outputFileTracingIncludes: { "/api/export/pdf": ["./src/server/export/fonts/*.ttf"] },
   turbopack: {

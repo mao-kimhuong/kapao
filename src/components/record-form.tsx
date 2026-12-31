@@ -1,10 +1,10 @@
 "use client";
 
-import { Calendar, Delete, Trash2 } from "lucide-react";
+import { Calendar, Delete, Sparkles, Trash2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { removeTransaction, saveTransaction } from "@/app/[locale]/(app)/actions";
-import { useRouter } from "@/i18n/navigation";
+import { Link, useRouter } from "@/i18n/navigation";
 import { formatShortDate } from "@/lib/dates";
 import { convert, formatMoney, formatTyped, otherCurrency, SYMBOL, type Currency } from "@/lib/money";
 import { CategoryIcon, categoryName } from "./category-icon";
@@ -27,6 +27,10 @@ export type RecordFormProps = {
   wallets: { id: string; name: string }[];
   rate: string;
   today: string;
+  /** Shown under the title, e.g. "check the AI draft" */
+  notice?: string;
+  /** Link to the AI helper, shown when AI is on */
+  aiLink?: string;
 };
 
 const MAX_DIGITS = 9;
@@ -45,7 +49,7 @@ function typedValue(raw: string): string {
   return raw.endsWith(".") ? raw.slice(0, -1) : raw;
 }
 
-export function RecordForm({ id, initial, categories, wallets, rate, today }: RecordFormProps) {
+export function RecordForm({ id, initial, categories, wallets, rate, today, notice, aiLink }: RecordFormProps) {
   const t = useTranslations();
   const locale = useLocale();
   const router = useRouter();
@@ -135,8 +139,17 @@ export function RecordForm({ id, initial, categories, wallets, rate, today }: Re
           >
             <Trash2 size={22} aria-hidden />
           </button>
+        ) : aiLink ? (
+          <Link href="/assistant" aria-label={aiLink} title={aiLink} className="-mr-3 flex h-12 w-12 items-center justify-center text-primary">
+            <Sparkles size={22} aria-hidden />
+          </Link>
         ) : null}
       </PageHeader>
+      {notice ? (
+        <p role="status" className="rounded-[10px] bg-primary-soft px-3 py-2 text-sm font-semibold text-primary">
+          {notice}
+        </p>
+      ) : null}
 
       <div className="grid grid-cols-2 gap-1 rounded-[14px] bg-surface p-1" role="group" aria-label={t("history.type")}>
         {(["expense", "income"] as const).map((k) => (

@@ -5,6 +5,8 @@ import { cookies } from "next/headers";
 import { THEME_COOKIE } from "@/lib/theme";
 import { getAuth, requireUser } from "@/server/auth";
 import { deleteAllUserData } from "@/server/services/account";
+import { draftFromImage, draftFromText, draftFromVoice, monthSummary, type AiDraft } from "@/server/services/ai";
+import { setAiConsent } from "@/server/services/ai-usage";
 import { copyBudgets, removeBudget, setBudget } from "@/server/services/budgets";
 import { addDebtPayment, createDebt, deleteDebt, deleteDebtPayment, updateDebt } from "@/server/services/debts";
 import { addGoalDeposit, createGoal, deleteGoal, deleteGoalDeposit, updateGoal } from "@/server/services/goals";
@@ -243,4 +245,28 @@ export async function addDebtPaymentAction(debtId: string, input: Record<string,
 
 export async function deleteDebtPaymentAction(id: string) {
   return run((userId) => deleteDebtPayment(userId, id));
+}
+
+export async function aiConsentAction(consent: boolean) {
+  return run((userId) => setAiConsent(userId, consent === true));
+}
+
+export async function aiDraftFromText(text: string) {
+  return run<AiDraft>((userId) => draftFromText(userId, String(text)), false);
+}
+
+/** A receipt photo or a voice note, read in memory and never stored. */
+export async function aiDraftFromFile(form: FormData) {
+  return run<AiDraft>(async (userId) => {
+    const file = form.get("file");
+    const kind = form.get("kind");
+    if (!(file instanceof File)) throw new ServiceError("invalid", "file");
+    const data = new Uint8Array(await file.arrayBuffer());
+    if (kind === "voice") return draftFromVoice(userId, { data, mediaType: file.type, filename: file.name || "voice.webm" });
+    return draftFromImage(userId, { data, mediaType: file.type });
+  }, false);
+}
+
+export async function aiMonthSummary(month: string, locale: string) {
+  return run((userId) => monthSummary(userId, String(month), locale === "en" ? "en" : "km"), false);
 }
