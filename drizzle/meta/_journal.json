@@ -22,6 +22,13 @@
       "when": 1798695052337,
       "tag": "0002_telegram",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798696018746,
+      "tag": "0003_budgets",
+      "breakpoints": true
     }
   ]
 }

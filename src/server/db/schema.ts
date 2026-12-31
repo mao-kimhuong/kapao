@@ -234,3 +234,29 @@ export const telegramDrafts = pgTable(
     check("telegram_drafts_type", sql`${t.type} in ('income', 'expense')`),
   ],
 );
+
+// Stage 3: money tools
+
+/** A spending limit for one category in one month (month = first day). */
+export const budgets = pgTable(
+  "budgets",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: userId(),
+    categoryId: uuid("category_id")
+      .notNull()
+      .references(() => categories.id, { onDelete: "cascade" }),
+    month: date("month", { mode: "string" }).notNull(),
+    amount: money("amount").notNull(),
+    currency: text("currency").notNull(),
+    ...timestamps,
+  },
+  (t) => [
+    unique("budgets_user_category_month").on(t.userId, t.categoryId, t.month),
+    index("budgets_user_month_idx").on(t.userId, t.month),
+    check("budgets_amount", sql`${t.amount} > 0`),
+    check("budgets_currency", sql`${t.currency} in ('USD', 'KHR')`),
+    check("budgets_whole_khr", sql`${t.currency} <> 'KHR' or ${t.amount} = trunc(${t.amount})`),
+    check("budgets_first_day", sql`extract(day from ${t.month}) = 1`),
+  ],
+);

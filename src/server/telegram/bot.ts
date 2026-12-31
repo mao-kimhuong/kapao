@@ -2,10 +2,11 @@ import type { InlineKeyboardMarkup, Update } from "grammy/types";
 import { createTranslator } from "next-intl";
 import { categoryName } from "@/components/category-icon";
 import { formatLongDate, formatPeriod, periodOf, todayIn, type PeriodKind } from "@/lib/dates";
-import { convert, formatMoney, formatTotal, otherCurrency, toInputAmount, type Currency } from "@/lib/money";
+import { convert, formatMoney, formatTotal, otherCurrency, percentOf, subtract, toInputAmount, type Currency } from "@/lib/money";
 import { matchCategory, parseMessage } from "@/lib/telegram/parse";
 import en from "@/messages/en.json";
 import km from "@/messages/km.json";
+import { budgetAlertFor } from "../services/budgets";
 import { listCategories } from "../services/categories";
 import { ServiceError } from "../services/errors";
 import { getReport } from "../services/reports";
@@ -66,6 +67,24 @@ function recordText(t: T, locale: Locale, record: Transaction, today: string, he
   if (record.note) lines.push(t("note", { note: record.note }));
   if (record.date !== today) lines.push(t("date", { date: formatLongDate(locale, record.date) }));
   return lines.join("\n");
+}
+
+/** The saved record, plus a budget warning when its category is at 80% or more. */
+async function savedText(t: T, locale: Locale, userId: string, record: Transaction, today: string): Promise<string> {
+  const text = recordText(t, locale, record, today);
+  if (record.type !== "expense") return text;
+  const budget = await budgetAlertFor(userId, record.categoryId, record.date);
+  if (!budget) return text;
+  const values = {
+    category: categoryName(locale, budget),
+    spent: formatMoney(budget.spent, budget.currency, { converted: true }),
+    limit: formatMoney(budget.amount, budget.currency),
+  };
+  return `${text}\n\n${
+    budget.status === "over"
+      ? t("budgetOver", { ...values, amount: formatMoney(subtract(budget.spent, budget.amount), budget.currency) })
+      : t("budgetNear", { ...values, pct: percentOf(budget.spent, budget.amount) })
+  }`;
 }
 
 function recordButtons(t: T, recordId: string): InlineKeyboardMarkup {
@@ -214,7 +233,7 @@ async function handleText(api: BotApi, update: Update, now: Date): Promise<void>
   }
 
   const record = await saveRecord(link.userId, { ...parsed, currency: parsed.currency, date }, `telegram:${update.update_id}`);
-  await api.sendMessage(chatId, recordText(t, link.locale, record, todayIn(settings.timezone, now)), {
+  await api.sendMessage(chatId, await savedText(t, link.locale, link.userId, record, todayIn(settings.timezone, now)), {
     reply_markup: recordButtons(t, record.id),
   });
 }
@@ -252,7 +271,7 @@ async function handleCallback(api: BotApi, update: Update, now: Date): Promise<v
       }
       const record = await saveRecord(link.userId, { ...draft, currency }, `telegram:draft:${draftId}`);
       await api.answerCallbackQuery(query.id);
-      await edit(recordText(t, link.locale, record, today), recordButtons(t, record.id));
+      await edit(await savedText(t, link.locale, link.userId, record, today), recordButtons(t, record.id));
       return;
     }
 
@@ -291,7 +310,7 @@ async function handleCallback(api: BotApi, update: Update, now: Date): Promise<v
         date: record.date,
       });
       await api.answerCallbackQuery(query.id);
-      await edit(recordText(t, link.locale, updated, today), recordButtons(t, updated.id));
+      await edit(await savedText(t, link.locale, link.userId, updated, today), recordButtons(t, updated.id));
     } else {
       await api.answerCallbackQuery(query.id);
     }

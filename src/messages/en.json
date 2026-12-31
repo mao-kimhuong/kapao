@@ -74,7 +74,12 @@
     "reports": "Reports",
     "wallets": "Wallets",
     "settings": "Settings",
-    "main": "Main menu"
+    "main": "Main menu",
+    "budgets": "Budgets",
+    "recurring": "Recurring",
+    "goals": "Goals",
+    "debts": "Debts",
+    "tools": "Money tools"
   },
   "errors": {
     "generic": "Something went wrong. Please try again.",
@@ -311,6 +316,25 @@
     "noRecords": "No records yet.",
     "summary": "Your day, {date}",
     "error": "Something went wrong. Please try again.",
-    "notFound": "This record is no longer there."
+    "notFound": "This record is no longer there.",
+    "budgetNear": "Budget {category}: {pct}% used ({spent} of {limit})",
+    "budgetOver": "Budget {category}: over by {amount} ({spent} of {limit})"
+  },
+  "budgets": {
+    "title": "Budgets",
+    "intro": "Set a limit per category for the month. You get a warning at 80% and at 100%.",
+    "add": "Add budget",
+    "category": "Category",
+    "limit": "Limit",
+    "spentOf": "{spent} of {limit}",
+    "used": "{pct}% used",
+    "over": "Over by {amount}",
+    "copyFrom": "Copy budgets from {month}",
+    "empty": "No budgets for this month yet.",
+    "saved": "Budget saved.",
+    "removed": "Budget removed.",
+    "allSet": "Every category has a budget this month.",
+    "alertNear": "{category}: {pct}% of the budget used",
+    "alertOver": "{category}: over budget by {amount}"
   }
 }

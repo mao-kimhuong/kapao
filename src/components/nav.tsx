@@ -1,6 +1,6 @@
 "use client";
 
-import { ChartColumn, House, List, Plus, SlidersHorizontal, Wallet } from "lucide-react";
+import { ChartColumn, House, List, PiggyBank, Plus, SlidersHorizontal, Wallet } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Link, usePathname } from "@/i18n/navigation";
 import { Logo } from "./logo";
@@ -10,6 +10,7 @@ const ITEMS = [
   { href: "/history", key: "history", Icon: List },
   { href: "/reports", key: "reports", Icon: ChartColumn },
   { href: "/wallets", key: "wallets", Icon: Wallet },
+  { href: "/budgets", key: "budgets", Icon: PiggyBank },
   { href: "/settings", key: "settings", Icon: SlidersHorizontal },
 ] as const;
 
@@ -21,7 +22,7 @@ function isActive(pathname: string, href: string) {
 export function BottomNav() {
   const t = useTranslations("nav");
   const pathname = usePathname();
-  const items = ITEMS.filter((i) => i.key !== "wallets");
+  const items = ITEMS.filter((i) => ["home", "history", "reports", "settings"].includes(i.key));
   const left = items.slice(0, 2);
   const right = items.slice(2);
   const item = ({ href, key, Icon }: (typeof ITEMS)[number]) => {

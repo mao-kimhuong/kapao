@@ -176,3 +176,16 @@ export function toInputAmount(amount: string, currency: Currency): string {
   if (currency === "KHR") return amount.replace(/\.0+$/, "");
   return amount.includes(".") ? amount.replace(/0+$/, "").replace(/\.$/, "") : amount;
 }
+
+/** Whole percent of `part` in `whole` (rounded down), for budget and goal bars. */
+export function percentOf(part: string, whole: string): number {
+  const p = toScaled(part, 6);
+  const w = toScaled(whole, 6);
+  if (w <= 0n) return 0;
+  return Number((p * 100n) / w);
+}
+
+/** a - b as a decimal string, exact (for "over by" and "still owed" lines). */
+export function subtract(a: string, b: string): string {
+  return fromScaled(toScaled(a, 6) - toScaled(b, 6), 6);
+}

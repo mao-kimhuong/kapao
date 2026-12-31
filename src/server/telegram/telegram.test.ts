@@ -2,6 +2,7 @@ import type { Update } from "grammy/types";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { setupTestDb, SYSTEM } from "../test/db";
 import { deleteAllUserData } from "../services/account";
+import { setBudget } from "../services/budgets";
 import { ensureUserSetup, updateSettings } from "../services/settings";
 import {
   createLinkCode,
@@ -427,5 +428,18 @@ describe("daily summary", () => {
     expect((await handleCronRequest(req("Bearer cron-secret"), { secret: undefined, api })).status).toBe(503);
     const ok = await handleCronRequest(req("Bearer cron-secret"), { secret: "cron-secret", api, now: new Date("2027-03-01T13:00:00Z") });
     expect(ok.status).toBe(200);
+  });
+});
+
+describe("budget warnings in replies", () => {
+  it("adds a line at 80% and at 100%", async () => {
+    const userId = await linkedUser(9001);
+    await setBudget(userId, { categoryId: SYSTEM.food, month: "2026-12", amount: "10", currency: "USD" });
+    await send(api, messageUpdate(9001, "food $7"));
+    expect(api.last().text).not.toContain("Budget");
+    await send(api, messageUpdate(9001, "food $1"));
+    expect(api.last().text).toContain("Budget Food: 80% used ($8.00 of $10.00)");
+    await send(api, messageUpdate(9001, "food 12300"));
+    expect(api.last().text).toContain("Budget Food: over by $1.00 ($11.00 of $10.00)");
   });
 });

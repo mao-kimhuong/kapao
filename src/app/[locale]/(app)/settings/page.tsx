@@ -11,6 +11,9 @@ import { AccountSection } from "./account-section";
 import { SettingsForm } from "./settings-form";
 import { TelegramSection } from "./telegram-section";
 
+// Money tools, reachable on phones from Settings (the bottom bar has room for five)
+const TOOLS = ["wallets", "budgets"] as const;
+
 export async function generateMetadata() {
   const t = await getTranslations("settings");
   return { title: t("title") };
@@ -50,10 +53,12 @@ export default async function SettingsPage() {
           <span className="font-semibold">{t("settings.categories")}</span>
           <ChevronRight size={20} aria-hidden className="text-muted" />
         </Link>
-        <Link href="/wallets" className="flex min-h-14 items-center justify-between rounded-[16px] bg-surface px-4">
-          <span className="font-semibold">{t("nav.wallets")}</span>
-          <ChevronRight size={20} aria-hidden className="text-muted" />
-        </Link>
+        {TOOLS.map((tool) => (
+          <Link key={tool} href={`/${tool}`} className="flex min-h-14 items-center justify-between rounded-[16px] bg-surface px-4">
+            <span className="font-semibold">{t(`nav.${tool}`)}</span>
+            <ChevronRight size={20} aria-hidden className="text-muted" />
+          </Link>
+        ))}
         <a href="/api/export" download className="flex min-h-14 items-center justify-between gap-3 rounded-[16px] bg-surface px-4 py-2">
           <span>
             <span className="block font-semibold">{t("settings.export")}</span>

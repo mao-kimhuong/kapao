@@ -116,3 +116,14 @@ describe("toInputAmount", () => {
     expect(toInputAmount("100.00", "USD")).toBe("100");
   });
 });
+
+describe("percentOf and subtract", () => {
+  it("are exact", async () => {
+    const { percentOf, subtract } = await import("./money");
+    expect(percentOf("8", "10")).toBe(80);
+    expect(percentOf("7.999999", "10")).toBe(79);
+    expect(percentOf("15", "10")).toBe(150);
+    expect(percentOf("1", "0")).toBe(0);
+    expect(subtract("10.00", "12.5")).toBe("-2.500000");
+  });
+});

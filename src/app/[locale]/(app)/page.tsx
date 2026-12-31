@@ -1,5 +1,6 @@
 import { ChevronRight } from "lucide-react";
 import { getTranslations } from "next-intl/server";
+import { BudgetAlerts } from "@/components/budget-alerts";
 import { EmptyState } from "@/components/empty-state";
 import { LanguageSwitch } from "@/components/language-switch";
 import { Logo } from "@/components/logo";
@@ -8,6 +9,7 @@ import { Link } from "@/i18n/navigation";
 import { formatLongDate, monthName, periodRange, todayIn } from "@/lib/dates";
 import { formatMoney, otherCurrency } from "@/lib/money";
 import { getContext } from "@/server/context";
+import { listBudgets } from "@/server/services/budgets";
 import { totals } from "@/server/services/reports";
 import { listTransactions } from "@/server/services/transactions";
 
@@ -16,10 +18,11 @@ export default async function HomePage() {
   const t = await getTranslations();
   const today = todayIn(settings.timezone);
   const month = periodRange("month", today.slice(0, 7));
-  const [day, monthTotals, records] = await Promise.all([
+  const [day, monthTotals, records, budgets] = await Promise.all([
     totals(userId, today, today),
     totals(userId, month.from, month.to),
     listTransactions(userId, { from: today, to: today, limit: 50 }),
+    listBudgets(userId, today.slice(0, 7)),
   ]);
 
   const main = settings.mainCurrency;
@@ -65,6 +68,8 @@ export default async function HomePage() {
           </div>
         </div>
       </section>
+
+      <BudgetAlerts budgets={budgets} locale={locale} />
 
       <section>
         <div className="flex items-center justify-between">

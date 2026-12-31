@@ -5,6 +5,7 @@ import { cookies } from "next/headers";
 import { THEME_COOKIE } from "@/lib/theme";
 import { getAuth, requireUser } from "@/server/auth";
 import { deleteAllUserData } from "@/server/services/account";
+import { copyBudgets, removeBudget, setBudget } from "@/server/services/budgets";
 import {
   createCategory,
   removeCategory,
@@ -168,4 +169,16 @@ export async function disconnectTelegram() {
 
 export async function setTelegramSummary(on: boolean) {
   return run((userId) => setSummaryOn(userId, on === true));
+}
+
+export async function saveBudget(input: Record<string, unknown>) {
+  return run((userId) => setBudget(userId, input));
+}
+
+export async function removeBudgetAction(id: string) {
+  return run((userId) => removeBudget(userId, id));
+}
+
+export async function copyBudgetsAction(fromMonth: string, toMonth: string) {
+  return run((userId) => copyBudgets(userId, fromMonth, toMonth));
 }
