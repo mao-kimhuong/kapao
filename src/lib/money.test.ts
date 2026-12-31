@@ -89,3 +89,20 @@ describe("convert", () => {
     expect(convert("5.00", "USD", "USD", "4100")).toBe("5.00");
   });
 });
+
+describe("report helpers", () => {
+  it("formats totals in the main currency", async () => {
+    const { formatTotal } = await import("./money");
+    expect(formatTotal({ usd: "44.0000", khr: "180400.00" }, "USD")).toBe("$44.00");
+    expect(formatTotal({ usd: "44.0000", khr: "180449.00" }, "KHR")).toBe("៛180,400");
+    expect(formatTotal({ usd: "16", khr: "65600" }, "USD", "minus")).toBe("−$16.00");
+  });
+
+  it("gives percent change", async () => {
+    const { percentChange } = await import("./money");
+    expect(percentChange("612", "680", "USD")).toBe(-10);
+    expect(percentChange("110", "100", "USD")).toBe(10);
+    expect(percentChange("5", "0", "USD")).toBeNull();
+    expect(percentChange("100", "100", "USD")).toBe(0);
+  });
+});

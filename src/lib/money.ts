@@ -144,3 +144,29 @@ export function formatTyped(raw: string): string {
 export function otherCurrency(c: Currency): Currency {
   return c === "USD" ? "KHR" : "USD";
 }
+
+/**
+ * Shows a report total (calculated in SQL in both currencies) in one
+ * currency. Riel totals mix converted dollars, so they round to 100.
+ */
+export function formatTotal(
+  totals: { usd: string; khr: string },
+  currency: Currency,
+  sign: SignMode = "auto",
+): string {
+  return formatMoney(currency === "USD" ? totals.usd : totals.khr, currency, { sign, converted: true });
+}
+
+/**
+ * Whole-number percent change from `previous` to `current`, using display
+ * values. Null when there is nothing to compare with.
+ */
+export function percentChange(current: string, previous: string, currency: Currency): number | null {
+  const cur = roundForDisplay(current, currency, true);
+  const prev = roundForDisplay(previous, currency, true);
+  if (prev <= 0n) return null;
+  const diff = cur - prev;
+  const abs = diff < 0n ? -diff : diff;
+  const pct = (abs * 200n + prev) / (prev * 2n);
+  return Number(diff < 0n ? -pct : pct);
+}

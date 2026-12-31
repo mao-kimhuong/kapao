@@ -1,8 +1,42 @@
 {
   "calendar": {
-    "months": ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
-    "monthsShort": ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
-    "weekdays": ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
+    "months": [
+      "January",
+      "February",
+      "March",
+      "April",
+      "May",
+      "June",
+      "July",
+      "August",
+      "September",
+      "October",
+      "November",
+      "December"
+    ],
+    "monthsShort": [
+      "Jan",
+      "Feb",
+      "Mar",
+      "Apr",
+      "May",
+      "Jun",
+      "Jul",
+      "Aug",
+      "Sep",
+      "Oct",
+      "Nov",
+      "Dec"
+    ],
+    "weekdays": [
+      "Sunday",
+      "Monday",
+      "Tuesday",
+      "Wednesday",
+      "Thursday",
+      "Friday",
+      "Saturday"
+    ]
   },
   "meta": {
     "title": "Kapao",
@@ -188,7 +222,11 @@
     "same": "Same as {period}",
     "empty": "No records in this period.",
     "records": "Records",
-    "chartLabel": "{label}: {amount}"
+    "chartLabel": "{label}: {amount}",
+    "prevDay": "the day before",
+    "prevMonth": "{month}",
+    "prevYear": "{year}",
+    "noData": "No spending"
   },
   "settings": {
     "title": "Settings",
