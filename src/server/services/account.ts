@@ -2,6 +2,7 @@ import { and, asc, eq, isNull } from "drizzle-orm";
 import { guardFormula } from "@/lib/spreadsheet";
 import { db, schema } from "../db";
 import { checkUserId } from "./errors";
+import { removeUserFromSharing } from "./sharing";
 
 const {
   transactions, transfers, categories, wallets, userSettings, telegramLinks, telegramLinkCodes, telegramDrafts, budgets, recurringRules, goals, debts, aiUsage, aiSummaries,
@@ -49,6 +50,7 @@ export async function exportCsv(userId: string): Promise<string> {
  */
 export async function deleteAllUserData(userId: string): Promise<void> {
   checkUserId(userId);
+  await removeUserFromSharing(userId);
   await db().delete(telegramLinks).where(eq(telegramLinks.userId, userId));
   await db().delete(telegramLinkCodes).where(eq(telegramLinkCodes.userId, userId));
   await db().delete(telegramDrafts).where(eq(telegramDrafts.userId, userId));

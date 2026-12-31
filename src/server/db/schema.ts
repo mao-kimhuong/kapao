@@ -119,6 +119,8 @@ export const transactions = pgTable(
     date: date("date", { mode: "string" }).notNull(),
     source: text("source").notNull().default("web"),
     clientId: text("client_id"),
+    // Who wrote the record, when it is not the owner (a member of a shared wallet)
+    createdBy: uuid("created_by").references(() => authUser.id, { onDelete: "set null" }),
     deletedAt: timestamp("deleted_at", { withTimezone: true }),
     ...timestamps,
   },
@@ -454,4 +456,50 @@ export const aiSummaries = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [primaryKey({ columns: [t.userId, t.month, t.locale] })],
+);
+
+// Stage 5: shared wallets. A shared wallet stays in its owner's books.
+
+export const WALLET_ROLES = ["editor", "viewer"] as const;
+
+/** People the owner shared a wallet with. editor = "can add", viewer = "view only". */
+export const walletMembers = pgTable(
+  "wallet_members",
+  {
+    walletId: uuid("wallet_id")
+      .notNull()
+      .references(() => wallets.id, { onDelete: "cascade" }),
+    userId: userId(),
+    role: text("role").notNull(),
+    ...timestamps,
+  },
+  (t) => [
+    primaryKey({ columns: [t.walletId, t.userId] }),
+    index("wallet_members_user_idx").on(t.userId),
+    check("wallet_members_role", sql`${t.role} in ('editor', 'viewer')`),
+  ],
+);
+
+/** Invitation links. Only a hash of the token is stored. Single use, they expire, the owner can cancel. */
+export const walletInvites = pgTable(
+  "wallet_invites",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    walletId: uuid("wallet_id")
+      .notNull()
+      .references(() => wallets.id, { onDelete: "cascade" }),
+    // The owner who made it
+    userId: userId(),
+    role: text("role").notNull(),
+    tokenHash: text("token_hash").notNull().unique(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    usedAt: timestamp("used_at", { withTimezone: true }),
+    usedBy: uuid("used_by").references(() => authUser.id, { onDelete: "set null" }),
+    cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("wallet_invites_wallet_idx").on(t.walletId),
+    check("wallet_invites_role", sql`${t.role} in ('editor', 'viewer')`),
+  ],
 );

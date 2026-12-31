@@ -29,6 +29,8 @@ export type Transaction = {
   date: string;
   source: Source;
   createdAt: string;
+  /** Who wrote it when it was not the owner (shared wallets), else null */
+  createdBy: string | null;
 };
 
 const dateSchema = z.string().refine(isValidDate, "date");
@@ -74,6 +76,7 @@ const selectColumns = {
   note: transactions.note,
   date: transactions.date,
   source: transactions.source,
+  createdBy: transactions.createdBy,
   // Exact Postgres text (microseconds) so the "load more" cursor never skips a row
   createdAt: sql<string>`${transactions.createdAt}::text`,
 };
@@ -117,6 +120,8 @@ export async function createTransaction(
   userId: string,
   input: unknown,
   source: Source = "web",
+  /** A member writing into the owner's shared wallet. Only the sharing service passes this. */
+  createdBy?: string,
 ): Promise<Transaction> {
   checkUserId(userId);
   const values = parse(recordSchema, input);
@@ -127,7 +132,7 @@ export async function createTransaction(
 
   const inserted = await db()
     .insert(transactions)
-    .values({ ...values, userId, khrPerUsd: settings.khrPerUsd, source, clientId: clientId ?? null })
+    .values({ ...values, userId, khrPerUsd: settings.khrPerUsd, source, clientId: clientId ?? null, createdBy: createdBy ?? null })
     .onConflictDoNothing({ target: [transactions.userId, transactions.clientId] })
     .returning({ id: transactions.id });
 

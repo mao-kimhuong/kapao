@@ -100,7 +100,11 @@
     "ai_consent": "Please read and accept the AI notice first.",
     "ai_limit": "You have used all your AI uses for this month.",
     "ai_failed": "The AI helper could not answer. Please try again.",
-    "ai_unreadable": "No record was found in this. Try a clearer photo, or say the amount."
+    "ai_unreadable": "No record was found in this. Try a clearer photo, or say the amount.",
+    "not_allowed": "You do not have permission to do this.",
+    "invite_invalid": "This invitation link is not valid. It may have expired, been used or been cancelled.",
+    "invite_own": "This is your own wallet.",
+    "members_full": "This wallet already has the most members it can have (10)."
   },
   "auth": {
     "signInTitle": "Sign in",
@@ -491,5 +495,37 @@
     "voiceOff": "Voice notes are not set up yet.",
     "useAi": "Photo, voice or sentence",
     "micDenied": "Kapao cannot use the microphone. Allow it in your browser settings."
+  },
+  "sharing": {
+    "title": "Sharing",
+    "intro": "Share this wallet with family or a business partner. Records stay in your books; people you invite see this wallet only.",
+    "members": "People",
+    "owner": "Owner",
+    "editor": "Can add",
+    "viewer": "View only",
+    "editorHelp": "Sees this wallet and adds records. Can change or delete only their own records.",
+    "viewerHelp": "Sees the balance and records. Cannot change anything.",
+    "invite": "Invite someone",
+    "role": "What they can do",
+    "createLink": "Make invitation link",
+    "linkReady": "Send this link. It works once and expires in 7 days.",
+    "copy": "Copy link",
+    "copied": "Copied",
+    "activeInvites": "Open invitations",
+    "expires": "Expires {date}",
+    "cancel": "Cancel invitation",
+    "remove": "Remove",
+    "leave": "Leave this wallet",
+    "left": "You left the wallet.",
+    "sharedWithMe": "Shared with me",
+    "sharedBy": "Shared by {name}",
+    "addedBy": "Added by {name}",
+    "you": "you",
+    "acceptTitle": "Invitation",
+    "acceptIntro": "{owner} invites you to the wallet \"{wallet}\".",
+    "acceptRole": "You will be able to: {role}",
+    "accept": "Join this wallet",
+    "acceptInvalid": "This invitation link is not valid. It may have expired, been used or been cancelled. Ask for a new one.",
+    "notInReports": "Records in shared wallets count in the owner's reports, not in yours."
   }
 }

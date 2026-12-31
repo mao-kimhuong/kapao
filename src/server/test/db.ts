@@ -10,7 +10,7 @@ import { schema, setDbForTests, type Db } from "../db";
  */
 export async function setupTestDb(): Promise<{ client: PGlite; newUser: () => Promise<string> }> {
   const client = new PGlite();
-  await client.exec(`create schema neon_auth; create table neon_auth."user" (id uuid primary key);`);
+  await client.exec(`create schema neon_auth; create table neon_auth."user" (id uuid primary key, name text not null default 'Test', email text not null default 'test@example.com');`);
   const database = drizzle(client, { schema });
   await migrate(database, { migrationsFolder: "drizzle" });
   setDbForTests(database as unknown as Db);

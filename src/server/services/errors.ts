@@ -12,7 +12,11 @@ export type ServiceErrorCode =
   | "ai_consent"
   | "ai_limit"
   | "ai_failed"
-  | "ai_unreadable";
+  | "ai_unreadable"
+  | "not_allowed"
+  | "invite_invalid"
+  | "invite_own"
+  | "members_full";
 
 /** An expected failure. `code` maps to a message in the `errors` namespace. */
 export class ServiceError extends Error {
