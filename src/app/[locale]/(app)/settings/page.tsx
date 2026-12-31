@@ -1,0 +1,58 @@
+import { ChevronRight, Download } from "lucide-react";
+import { getTranslations } from "next-intl/server";
+import { LanguageSwitch } from "@/components/language-switch";
+import { PageHeader } from "@/components/page-header";
+import { Link } from "@/i18n/navigation";
+import { DEFAULT_TIME_ZONE } from "@/lib/dates";
+import { getContext } from "@/server/context";
+import { AccountSection } from "./account-section";
+import { SettingsForm } from "./settings-form";
+
+export async function generateMetadata() {
+  const t = await getTranslations("settings");
+  return { title: t("title") };
+}
+
+export default async function SettingsPage() {
+  const { user, settings } = await getContext();
+  const t = await getTranslations();
+  const zones = Intl.supportedValuesOf("timeZone");
+  const timezones = [DEFAULT_TIME_ZONE, ...zones.filter((z) => z !== DEFAULT_TIME_ZONE)];
+  if (!timezones.includes(settings.timezone)) timezones.unshift(settings.timezone);
+
+  return (
+    <div className="flex flex-col gap-6">
+      <PageHeader title={t("settings.title")} />
+
+      <section className="flex items-center justify-between gap-3">
+        <h2 className="font-semibold">{t("settings.language")}</h2>
+        <LanguageSwitch persist />
+      </section>
+
+      <SettingsForm settings={settings} timezones={timezones} />
+
+      <section className="flex flex-col gap-2">
+        <Link href="/settings/categories" className="flex min-h-14 items-center justify-between rounded-[16px] bg-surface px-4">
+          <span className="font-semibold">{t("settings.categories")}</span>
+          <ChevronRight size={20} aria-hidden className="text-muted" />
+        </Link>
+        <Link href="/wallets" className="flex min-h-14 items-center justify-between rounded-[16px] bg-surface px-4">
+          <span className="font-semibold">{t("nav.wallets")}</span>
+          <ChevronRight size={20} aria-hidden className="text-muted" />
+        </Link>
+        <a href="/api/export" download className="flex min-h-14 items-center justify-between gap-3 rounded-[16px] bg-surface px-4 py-2">
+          <span>
+            <span className="block font-semibold">{t("settings.export")}</span>
+            <span className="block text-sm text-muted">{t("settings.exportHelp")}</span>
+          </span>
+          <Download size={20} aria-hidden className="flex-none text-muted" />
+        </a>
+      </section>
+
+      <section className="flex flex-col gap-3">
+        <h2 className="text-lg font-semibold">{t("settings.account")}</h2>
+        <AccountSection email={user.email} />
+      </section>
+    </div>
+  );
+}
