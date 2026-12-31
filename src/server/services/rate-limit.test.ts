@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
-import { beforeAll, describe, expect, it } from "vitest";
-import { rows } from "../db";
+import { beforeAll, describe, expect, it, vi } from "vitest";
+import { db, rows } from "../db";
 import { setupTestDb } from "../test/db";
 import { cleanupRateLimits, clientIp, hit } from "./rate-limit";
 
@@ -36,6 +36,18 @@ describe("rate limits", () => {
   it("removes old windows", async () => {
     await cleanupRateLimits(new Date(t0.getTime() + 2 * 86_400_000));
     expect(await rows(sql`select 1 from rate_limits`)).toEqual([]);
+  });
+
+  it("lets requests through (and logs) when the limiter itself fails", async () => {
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    await db().execute(sql`alter table rate_limits rename to rate_limits_gone`);
+    try {
+      expect(await hit(limit, "9.9.9.9", t0)).toEqual({ ok: true });
+      expect(JSON.parse(spy.mock.calls[0][0] as string)).toMatchObject({ where: "rate-limit:test" });
+    } finally {
+      await db().execute(sql`alter table rate_limits_gone rename to rate_limits`);
+      spy.mockRestore();
+    }
   });
 
   it("reads the client IP from Vercel's headers", () => {

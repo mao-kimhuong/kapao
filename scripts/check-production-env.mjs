@@ -5,10 +5,12 @@
 // 2. Run:  node scripts/check-production-env.mjs .env.production.check
 // 3. Delete the file:  rm .env.production.check
 //
-// Prints only yes/no answers, the Neon branch name and the Google provider type.
+// Prints only yes/no answers, the Neon branch name, the Google provider type,
+// the number of migrations and HTTP status codes. Reads the database, never writes.
 // Exit code 0 = every check passed.
 
-import { readFileSync, existsSync } from "node:fs";
+import { readFileSync, existsSync, readdirSync } from "node:fs";
+import { neon } from "@neondatabase/serverless";
 
 const file = process.argv[2];
 if (!file || !existsSync(file)) {
@@ -101,6 +103,63 @@ if (prod.NEON_API_KEY && prod.NEON_PROJECT_ID && prodDb) {
   }
 } else {
   report(false, "Neon API check skipped: needs NEON_API_KEY and NEON_PROJECT_ID in the production values");
+}
+
+
+// 5. The production database has every migration (read only)
+if (prod.DATABASE_URL) {
+  try {
+    const db = neon(prod.DATABASE_URL);
+    const expected = readdirSync("drizzle").filter((f) => f.endsWith(".sql")).length;
+    let applied = 0;
+    try {
+      [{ applied }] = await db`select count(*)::int as applied from drizzle.__drizzle_migrations`;
+    } catch {
+      applied = 0;
+    }
+    report(applied === expected, `production database has all migrations (${applied} of ${expected})${applied < expected ? " - run: DATABASE_URL=<production> npm run db:migrate" : ""}`);
+    const [{ ok }] = await db`select to_regclass('public.rate_limits') is not null and to_regclass('public.user_settings') is not null and to_regclass('neon_auth.user') is not null as ok`;
+    report(ok, "production tables exist (user_settings, rate_limits, neon_auth.user)");
+  } catch (error) {
+    report(false, `production database could not be reached (${error.message.split("\n")[0].replace(/postgres(ql)?:\/\/\S+/g, "[url]")})`);
+  }
+}
+
+// 6. Neon Auth answers
+if (prod.NEON_AUTH_BASE_URL) {
+  try {
+    const r = await fetch(`${prod.NEON_AUTH_BASE_URL.replace(/\/$/, "")}/ok`);
+    report(r.ok, `Neon Auth answers (status ${r.status})`);
+  } catch {
+    report(false, "Neon Auth could not be reached at NEON_AUTH_BASE_URL");
+  }
+}
+
+// 7. A harmless sign-in try on the live site, with a made-up account.
+//    The answer tells where sign-up and sign-in break.
+if ((prod.NEXT_PUBLIC_APP_URL ?? "").startsWith("https://")) {
+  const app = prod.NEXT_PUBLIC_APP_URL.replace(/\/$/, "");
+  try {
+    const r = await fetch(`${app}/api/auth/sign-in/email`, {
+      method: "POST",
+      headers: { "content-type": "application/json", Origin: app },
+      body: JSON.stringify({ email: "kapao-check-does-not-exist@example.com", password: "not-a-real-password" }),
+      redirect: "manual",
+    });
+    const body = (await r.text()).slice(0, 300);
+    const code = (/"code"\s*:\s*"([A-Z_]+)"/.exec(body) ?? [])[1] ?? "";
+    const meaning =
+      r.status === 401 && /INVALID_EMAIL_OR_PASSWORD/.test(code) ? "sign-in works (wrong password was refused, as it should be)"
+      : r.status === 503 ? "the app says sign-in is not configured: NEON_AUTH_BASE_URL or NEON_AUTH_COOKIE_SECRET (32+ characters) is missing in Vercel, or the deployment is older than the variables (redeploy)"
+      : r.status === 403 || /ORIGIN/i.test(code + body) ? "Neon Auth refused the site: add this domain to Neon Console > Auth > trusted domains"
+      : r.status === 401 && /vercel/i.test(body) ? "Vercel Deployment Protection is on: visitors must log in to Vercel first (turn it off for production)"
+      : r.status === 429 ? "rate limited right now: try again in 15 minutes"
+      : r.status >= 500 ? "server error: open Vercel > Logs and search \"app\":\"kapao\" for the line at this time"
+      : `unexpected answer (${code || "no code"})`;
+    report(r.status === 401 && /INVALID_EMAIL_OR_PASSWORD/.test(code), `live sign-in at ${new URL(app).host}: HTTP ${r.status} - ${meaning}`);
+  } catch {
+    report(false, "the live site could not be reached at NEXT_PUBLIC_APP_URL");
+  }
 }
 
 console.log(failed === 0 ? "\nAll production checks passed." : `\n${failed} check(s) failed.`);

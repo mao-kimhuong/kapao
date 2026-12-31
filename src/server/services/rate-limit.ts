@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { lt, sql } from "drizzle-orm";
 import { db, rows, schema } from "../db";
+import { reportError } from "../report-error";
 
 export type Limit = { name: string; max: number; windowSeconds: number };
 
@@ -35,13 +36,20 @@ export type RateResult = { ok: true } | { ok: false; retryAfter: number };
 export async function hit(limit: Limit, subject: string, now = new Date()): Promise<RateResult> {
   const windowMs = limit.windowSeconds * 1000;
   const start = new Date(Math.floor(now.getTime() / windowMs) * windowMs);
-  const [row] = await rows<{ count: number }>(sql`
-    insert into rate_limits (key, window_start, count)
-    values (${hashKey(limit, subject)}, ${start.toISOString()}::timestamptz, 1)
-    on conflict (key, window_start) do update set count = rate_limits.count + 1
-    returning count`);
-  if (Number(row.count) <= limit.max) return { ok: true };
-  return { ok: false, retryAfter: Math.ceil((start.getTime() + windowMs - now.getTime()) / 1000) };
+  try {
+    const [row] = await rows<{ count: number }>(sql`
+      insert into rate_limits (key, window_start, count)
+      values (${hashKey(limit, subject)}, ${start.toISOString()}::timestamptz, 1)
+      on conflict (key, window_start) do update set count = rate_limits.count + 1
+      returning count`);
+    if (Number(row.count) <= limit.max) return { ok: true };
+    return { ok: false, retryAfter: Math.ceil((start.getTime() + windowMs - now.getTime()) / 1000) };
+  } catch (error) {
+    // A broken limiter (for example a missing table before migrations) must never
+    // lock people out of signing in or saving. Log it and let the request through.
+    reportError(error, { where: `rate-limit:${limit.name}` });
+    return { ok: true };
+  }
 }
 
 /** Removes old windows; run by the daily job. */
