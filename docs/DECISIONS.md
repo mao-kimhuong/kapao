@@ -55,3 +55,13 @@
 - **Consent is stored** (`user_settings.ai_consent_at`) and can be withdrawn. Photos and audio are read in memory and never written to disk, the database or logs.
 - **Upload size 4 MB** (Vercel allows 4.5 MB per request). Photos are shrunk in the browser to 1568 px JPEG first; voice recording stops after one minute.
 - **Telegram:** photos, voice notes, and sentences the simple parser cannot read become AI drafts with Save / Cancel. Records the simple parser can read never go to the AI. `/summary` gives the month summary.
+
+## 2026-12-31 Stage 5
+
+- **A shared wallet stays in its owner's books.** Records keep `user_id = owner`; `created_by` names the member who wrote one. Every per-user service, report and test from stages 1-4 is unchanged and still strictly per user: a member reaches the wallet only through `src/server/services/sharing.ts`.
+- **One permission check, `walletAccess()` / `requireWalletAccess(actor, wallet, need)`.** Roles: owner (everything), editor = "can add" (sees the wallet, adds records, changes or deletes only their own), viewer = "view only". No access gives `not_found`, so a wallet's existence never leaks; access without the right role gives `not_allowed`. Adding needs an active (not archived) wallet. The check and its tests were written before any screen.
+- **Records in a shared wallet use the owner's categories and the owner's rate**, and count in the owner's reports, not the member's. A member cannot move a record to another of the owner's wallets.
+- **Invitations:** random token, only its hash stored, single use (claimed in one statement), expire after 7 days, cancellable by the owner. Every failure reads the same ("not valid") so links cannot be probed. At most 10 members per wallet.
+- **Leaving / deleting:** a member who leaves loses access; their records stay with the owner. Deleting a member's account clears `created_by` on their records in others' books. Deleting the owner's account removes the wallet, its records and memberships.
+- **Out of scope for now:** transfers and recurring rules stay owner-only; Telegram writes only to your own wallets; no undo for deleting a shared record; after signing in from an invitation link the person opens the link again (the auth middleware does not carry a return address).
+- **Not-found pages under a loading screen return HTTP 200** (Next streams the loading state before `notFound()`); the page shows "Page not found" and no data.
