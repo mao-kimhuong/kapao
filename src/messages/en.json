@@ -526,5 +526,97 @@
     "accept": "Join this wallet",
     "acceptInvalid": "This invitation link is not valid. It may have expired, been used or been cancelled. Ask for a new one.",
     "notInReports": "Records in shared wallets count in the owner's reports, not in yours."
+  },
+  "legal": {
+    "draftBanner": "DRAFT. This text has not yet been reviewed by a lawyer or other qualified person and is not final.",
+    "updated": "Last updated: {updated}",
+    "privacyTitle": "Privacy policy",
+    "termsTitle": "Terms of use",
+    "agree": "By creating an account you agree to the",
+    "and": "and the",
+    "privacy": [
+      {
+        "title": "Who we are",
+        "body": "Kapao is a money notes app run by {operator} in {country}. Questions about your data: {email}."
+      },
+      {
+        "title": "What we keep",
+        "body": "Your account: email address, name, and, if you sign in with Google, your Google account id. Your money notes: records, wallets, categories, transfers, budgets, recurring records, saving goals, debts, settings and the exchange rates you used. If you connect Telegram: your Telegram user id and chat id. If you use the AI helper: how many times you used it each month and how many tokens it used, not what you sent."
+      },
+      {
+        "title": "What we do not do",
+        "body": "We do not sell your data, show ads, or use tracking or advertising cookies. We only use a cookie that keeps you signed in, and one that remembers your light or dark theme."
+      },
+      {
+        "title": "Who else sees your data",
+        "body": "Kapao uses these services to run. Neon (database and sign-in) stores your account and notes. Vercel hosts the app. Their servers may be outside {country}. Google, only if you sign in with Google. Telegram, only if you connect the bot: messages you send to the bot and the bot's replies pass through Telegram's servers and are kept by Telegram under its own policy. Anthropic and OpenAI, only if you turn on the AI helper: the text, receipt photo or voice note you send goes to them to be read, and for the monthly summary the totals of that month. Kapao does not keep your photos or voice notes after reading them."
+      },
+      {
+        "title": "People you share a wallet with",
+        "body": "If you share a wallet, the people you invite see that wallet, its records and the names of the other members. If someone shares a wallet with you, its owner and members see the records you add and your name."
+      },
+      {
+        "title": "How long we keep it",
+        "body": "We keep your notes until you delete them or your account. Deleted records can be restored for a short time and are then removed when you delete your account. Error logs contain no amounts, notes, emails or message text and are kept for up to 30 days."
+      },
+      {
+        "title": "Your choices",
+        "body": "You can export all your records (CSV, Excel, PDF) in Settings at any time. You can delete your account in Settings: this deletes all your Kapao data and your login. You can disconnect Telegram and turn off the AI helper at any time. To ask what we hold about you, or to correct it, write to {email}."
+      },
+      {
+        "title": "Security",
+        "body": "Connections are encrypted (HTTPS). Passwords are handled by Neon Auth and are never seen by Kapao. Sign in is limited against guessing. Only you, and people you share a wallet with, can see your notes."
+      },
+      {
+        "title": "Children",
+        "body": "Kapao is not meant for children under 13. If a child has given us data, write to {email} and we will delete it."
+      },
+      {
+        "title": "Changes",
+        "body": "If we change this policy we will update the date above and, for important changes, tell you in the app."
+      }
+    ],
+    "terms": [
+      {
+        "title": "The service",
+        "body": "Kapao (\"the app\") is a free tool to write down income and spending and see reports. It is run by {operator} in {country}. By using it you accept these terms."
+      },
+      {
+        "title": "Not financial advice",
+        "body": "Kapao only shows your own notes. Totals, reports and AI summaries are for your information and are not financial, tax, legal or investment advice. Exchange rates are the ones you enter; check important numbers yourself."
+      },
+      {
+        "title": "Your account",
+        "body": "Keep your password safe and tell us at {email} if someone else uses your account. You are responsible for what you write in Kapao and for the people you invite to a shared wallet."
+      },
+      {
+        "title": "AI helper",
+        "body": "The AI helper can make mistakes. It only makes drafts; check each draft before you save it. Use is limited each month and may be switched off at any time."
+      },
+      {
+        "title": "Fair use",
+        "body": "Do not use Kapao to break the law, to store other people's personal data without their permission, to attack or overload the service, or to send spam through the Telegram bot."
+      },
+      {
+        "title": "Availability",
+        "body": "We try to keep Kapao running and your data safe, but the app is provided as it is, without guarantees. It may be changed, paused or stopped. Export your records regularly if they matter to you."
+      },
+      {
+        "title": "Liability",
+        "body": "As far as the law allows, we are not liable for losses that come from using or not being able to use Kapao, including wrong totals, lost data or decisions you make based on the app."
+      },
+      {
+        "title": "Ending",
+        "body": "You can stop using Kapao and delete your account at any time. We may close accounts that break these terms."
+      },
+      {
+        "title": "Law",
+        "body": "These terms are governed by the laws of {country}."
+      },
+      {
+        "title": "Contact",
+        "body": "Questions: {email}."
+      }
+    ]
   }
 }

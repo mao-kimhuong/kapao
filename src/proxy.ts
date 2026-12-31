@@ -8,7 +8,7 @@ const handleI18n = createMiddleware(routing);
 
 // Pages anyone can open. Everything else needs a session. Pages and
 // services check the session again; this only sends people to sign in early.
-const PUBLIC = ["/sign-in", "/sign-up", "/forgot-password", "/reset-password", "/verify-email"];
+const PUBLIC = ["/sign-in", "/sign-up", "/forgot-password", "/reset-password", "/verify-email", "/privacy", "/terms"];
 
 /**
  * Adds the CSP to the response, and passes it (with its nonce) to Next.js

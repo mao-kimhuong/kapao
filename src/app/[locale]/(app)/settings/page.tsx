@@ -105,6 +105,14 @@ export default async function SettingsPage() {
       <section className="flex flex-col gap-3">
         <h2 className="text-lg font-semibold">{t("settings.account")}</h2>
         <AccountSection email={user.email} />
+        <p className="flex gap-4 text-sm">
+          <Link href="/privacy" className="font-semibold text-primary">
+            {t("legal.privacyTitle")}
+          </Link>
+          <Link href="/terms" className="font-semibold text-primary">
+            {t("legal.termsTitle")}
+          </Link>
+        </p>
       </section>
     </div>
   );

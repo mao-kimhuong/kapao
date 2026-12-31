@@ -225,6 +225,17 @@ export function SignUpForm() {
           hint={t("auth.passwordHint")}
         />
         <Messages error={error} notice={notice} />
+        <p className="text-sm text-muted">
+          {t("legal.agree")}{" "}
+          <Link href="/terms" className="font-semibold text-primary">
+            {t("legal.termsTitle")}
+          </Link>{" "}
+          {t("legal.and")}{" "}
+          <Link href="/privacy" className="font-semibold text-primary">
+            {t("legal.privacyTitle")}
+          </Link>
+          .
+        </p>
         <button type="submit" disabled={pending} className="btn btn-primary">
           {t("auth.signUp")}
         </button>

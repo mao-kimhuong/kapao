@@ -3,7 +3,7 @@
 import { Camera, Mic, Sparkles, Square } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useRef, useState, useTransition } from "react";
-import { useRouter } from "@/i18n/navigation";
+import { Link, useRouter } from "@/i18n/navigation";
 import { draftHref } from "@/lib/draft-url";
 import { aiConsentAction, aiDraftFromFile, aiDraftFromText } from "../actions";
 
@@ -82,6 +82,9 @@ export function Assistant({ status }: { status: Status }) {
       <section className="flex flex-col gap-3 rounded-[16px] border border-primary p-4">
         <h2 className="text-lg font-semibold">{t("ai.noticeTitle")}</h2>
         <p>{t("ai.noticeBody")}</p>
+        <Link href="/privacy" className="text-sm font-semibold text-primary">
+          {t("legal.privacyTitle")}
+        </Link>
         <button
           type="button"
           disabled={pending}
