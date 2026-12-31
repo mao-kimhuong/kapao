@@ -42,3 +42,16 @@
 - **Excel: write-excel-file instead of exceljs.** exceljs 4.4.0 (last release 2024) pulls in `unzipper` (Zip Slip, high) and an old `uuid` (moderate). write-excel-file only writes files and has no open advisories. Money becomes a number only in the sheet cell, rounded for display.
 - **Formula injection:** text in CSV and Excel that starts with `= + - @`, tab or carriage return gets a leading apostrophe (`guardFormula`). Excel cells are always string cells, never formulas.
 - **PDF: pdfkit with Noto Sans Khmer + Noto Sans, embedded.** Kantumruy Pro is only published as a variable font, which pdfkit does not embed reliably. Noto Sans Khmer has no Latin letters or digits, so each line is split into Khmer and Latin runs, each drawn with its own font. Khmer shaping (subscripts, pre-base vowels) was checked by rendering the PDF to an image.
+
+## 2026-12-31 Stage 4
+
+- **Provider: Claude for text, receipts and summaries; OpenAI speech-to-text for voice notes** (user's choice). Claude does not take audio.
+- **Official SDKs (`@anthropic-ai/sdk`, `openai`) instead of the Vercel `ai` package** listed in CLAUDE.md. The first-party Anthropic SDK has typed structured outputs (`messages.parse` + zod), refusal fallbacks and current request options; the `ai` wrapper would add a layer between us and those. Recorded here as a step away from the listed stack.
+- **Model `claude-opus-5-5` by default, effort `low`**, set by `AI_MODEL`. Reading one record is a small task; low effort keeps cost and wait down. Switching to Sonnet or Haiku is a one-line setting if cost matters more.
+- **Server-side refusal fallback** (`fallbacks: "default"`, beta `server-side-fallback-2026-07-01`) on every Claude call, and `stop_reason: "refusal"` is handled before reading output.
+- **The model's answer is input, not truth.** `validateDraft` re-parses the amount per currency, maps the category key to this user's own or system categories only (else Other), and keeps a date only within the last year up to tomorrow. The draft opens on the normal Add screen (or Save / Cancel in Telegram); nothing is saved until the user confirms.
+- **Summary numbers come from SQL, enforced in code.** The model gets formatted facts from the reports and must copy numbers exactly. Every number in its text must appear in the facts, or the app shows a plain template summary instead. A summary is stored with a hash of its facts and reused until the records change, so viewing it twice costs one use.
+- **Limit: 30 uses per user per local month** (`ai_usage`, kind and token counts only, no content). The use is counted before the call and given back if the provider fails. Two requests at the exact same moment could both pass the last free use; accepted.
+- **Consent is stored** (`user_settings.ai_consent_at`) and can be withdrawn. Photos and audio are read in memory and never written to disk, the database or logs.
+- **Upload size 4 MB** (Vercel allows 4.5 MB per request). Photos are shrunk in the browser to 1568 px JPEG first; voice recording stops after one minute.
+- **Telegram:** photos, voice notes, and sentences the simple parser cannot read become AI drafts with Save / Cancel. Records the simple parser can read never go to the AI. `/summary` gives the month summary.

@@ -6,8 +6,11 @@ import { convert, formatMoney, formatTotal, otherCurrency, percentOf, subtract, 
 import { matchCategory, parseMessage } from "@/lib/telegram/parse";
 import en from "@/messages/en.json";
 import km from "@/messages/km.json";
+import { draftFromImage, draftFromText, draftFromVoice, monthSummary, type AiDraft } from "../services/ai";
+import { aiEnabled, setAiConsent } from "../services/ai-usage";
 import { budgetAlertFor } from "../services/budgets";
 import { listCategories } from "../services/categories";
+import { MAX_AUDIO_BYTES, MAX_IMAGE_BYTES, MAX_TEXT_LENGTH } from "../services/ai";
 import { ServiceError } from "../services/errors";
 import { getReport } from "../services/reports";
 import { getSettings, type Locale } from "../services/settings";
@@ -36,6 +39,8 @@ export interface BotApi {
   sendMessage(chatId: number, text: string, other?: Markup): Promise<unknown>;
   editMessageText(chatId: number, messageId: number, text: string, other?: Markup): Promise<unknown>;
   answerCallbackQuery(id: string, other?: { text?: string }): Promise<unknown>;
+  /** Downloads a photo or voice note into memory (never stored). */
+  downloadFile(fileId: string): Promise<Uint8Array>;
 }
 
 function translator(locale: Locale) {
@@ -157,6 +162,106 @@ function guessLocale(languageCode: string | undefined): Locale {
   return languageCode?.startsWith("en") ? "en" : "km";
 }
 
+// AI drafts (stage 4). Photos, voice notes and sentences the parser cannot read.
+
+const AI_ERRORS: Record<string, "aiOff" | "aiLimit" | "aiFailed" | "aiUnreadable"> = {
+  ai_off: "aiOff",
+  ai_limit: "aiLimit",
+  ai_failed: "aiFailed",
+  ai_unreadable: "aiUnreadable",
+  invalid: "aiUnreadable",
+};
+
+/** "Draft: Food −៛12,300" with the converted amount and note, before it is saved. */
+async function draftText(t: T, locale: Locale, userId: string, d: AiDraft, today: string): Promise<string> {
+  const categories = await listCategories(userId, { includeArchived: true });
+  const c = categories.find((x) => x.id === d.categoryId);
+  const amount = formatMoney(d.amount, d.currency, { sign: d.type === "income" ? "plus" : "minus" });
+  const other = otherCurrency(d.currency);
+  const settings = await getSettings(userId);
+  const lines = [
+    t("aiDraft", { category: c ? categoryName(locale, c) : "", amount }),
+    t("converted", { amount: formatMoney(convert(d.amount, d.currency, other, settings.khrPerUsd), other, { converted: true }) }),
+  ];
+  if (d.note) lines.push(t("note", { note: d.note }));
+  if (d.date !== today) lines.push(t("date", { date: formatLongDate(locale, d.date) }));
+  return lines.join("\n");
+}
+
+/**
+ * Runs an AI draft for a linked user: asks for consent first, then shows the
+ * draft with Save / Cancel. Nothing is saved until the user taps Save.
+ */
+async function aiDraft(
+  api: BotApi,
+  link: TelegramLink,
+  chatId: number,
+  now: Date,
+  make: () => Promise<AiDraft>,
+): Promise<void> {
+  const t = translator(link.locale);
+  if (!aiEnabled()) {
+    await api.sendMessage(chatId, t("aiOff"));
+    return;
+  }
+  const settings = await getSettings(link.userId);
+  if (!settings.aiConsent) {
+    await api.sendMessage(chatId, t("aiNotice"), {
+      reply_markup: { inline_keyboard: [[{ text: t("aiAgree"), callback_data: "ai:ok" }]] },
+    });
+    return;
+  }
+  let draft: AiDraft;
+  try {
+    draft = await make();
+  } catch (error) {
+    if (error instanceof ServiceError && AI_ERRORS[error.code]) {
+      await api.sendMessage(chatId, t(AI_ERRORS[error.code]));
+      return;
+    }
+    throw error;
+  }
+  const draftId = await createDraft(
+    link.userId,
+    { ...draft, words: "", currency: draft.currency, categoryId: draft.categoryId, note: draft.note },
+    now,
+  );
+  const d = shortId(draftId);
+  await api.sendMessage(chatId, await draftText(t, link.locale, link.userId, draft, todayIn(settings.timezone, now)), {
+    reply_markup: {
+      inline_keyboard: [[
+        { text: t("aiSave"), callback_data: `a:${d}` },
+        { text: t("aiCancel"), callback_data: `x:${d}` },
+      ]],
+    },
+  });
+}
+
+/** Photos and voice notes from a linked user become AI drafts. */
+async function handleMedia(api: BotApi, update: Update, now: Date): Promise<boolean> {
+  const message = update.message!;
+  const from = message.from!;
+  const photo = message.photo?.filter((p) => (p.file_size ?? 0) <= MAX_IMAGE_BYTES).at(-1);
+  const voice = message.voice ?? message.audio;
+  if (!photo && !voice) return false;
+  const link = await getLinkByTelegramUser(from.id);
+  if (!link) {
+    await api.sendMessage(message.chat.id, translator(guessLocale(from.language_code))("notLinked"));
+    return true;
+  }
+  await aiDraft(api, link, message.chat.id, now, async () => {
+    if (photo) {
+      const data = await api.downloadFile(photo.file_id);
+      return draftFromImage(link.userId, { mediaType: "image/jpeg", data }, now);
+    }
+    if ((voice!.file_size ?? 0) > MAX_AUDIO_BYTES) throw new ServiceError("invalid", "audio");
+    const data = await api.downloadFile(voice!.file_id);
+    const mediaType = voice!.mime_type ?? "audio/ogg";
+    return draftFromVoice(link.userId, { mediaType, data, filename: mediaType.includes("mpeg") ? "voice.mp3" : "voice.ogg" }, now);
+  });
+  return true;
+}
+
 async function handleText(api: BotApi, update: Update, now: Date): Promise<void> {
   const message = update.message!;
   const chatId = message.chat.id;
@@ -194,6 +299,14 @@ async function handleText(api: BotApi, update: Update, now: Date): Promise<void>
       await deleteTransaction(link.userId, id);
       const settings = await getSettings(link.userId);
       await api.sendMessage(chatId, recordText(t, link.locale, record, todayIn(settings.timezone, now), "undone"));
+    } else if (command === "summary") {
+      const settings = await getSettings(link.userId);
+      const month = todayIn(settings.timezone, now).slice(0, 7);
+      if (!aiEnabled()) {
+        await api.sendMessage(chatId, await reportText(link.userId, link.locale, "month", now));
+        return;
+      }
+      await aiDraftFreeSummary(api, link, chatId, month, now);
     } else if (command === "language") {
       const next: Locale = link.locale === "km" ? "en" : "km";
       await setBotLocale(link.userId, next);
@@ -207,6 +320,11 @@ async function handleText(api: BotApi, update: Update, now: Date): Promise<void>
 
   const parsed = parseMessage(text);
   if (parsed.kind === "none") {
+    // A sentence the simple parser cannot read: let the AI helper try, when it is on
+    if (aiEnabled() && /\p{L}/u.test(text) && text.length >= 4) {
+      await aiDraft(api, link, chatId, now, () => draftFromText(link.userId, text.slice(0, MAX_TEXT_LENGTH), now));
+      return;
+    }
     await api.sendMessage(chatId, t("notUnderstood"));
     return;
   }
@@ -260,6 +378,45 @@ async function handleCallback(api: BotApi, update: Update, now: Date): Promise<v
   // Every id below is looked up with the linked user's id, so another
   // user's record can never be touched even with crafted callback data.
   try {
+    if (action === "ai" && first === "ok") {
+      await setAiConsent(link.userId, true);
+      await api.answerCallbackQuery(query.id);
+      await edit(t("aiAgreed"));
+      return;
+    }
+
+    if (action === "a" || action === "x") {
+      const draftId = longId(first);
+      const draft = draftId ? await takeDraft(link.userId, draftId, now) : null;
+      if (!draft || !draft.currency || !draft.categoryId) {
+        await api.answerCallbackQuery(query.id, { text: t("draftExpired") });
+        await edit(t("draftExpired"));
+        return;
+      }
+      await api.answerCallbackQuery(query.id);
+      if (action === "x") {
+        await edit(t("aiCancelled"));
+        return;
+      }
+      const [wallet] = await listWallets(link.userId);
+      const record = await createTransaction(
+        link.userId,
+        {
+          type: draft.type,
+          amount: draft.amount,
+          currency: draft.currency,
+          walletId: wallet.id,
+          categoryId: draft.categoryId,
+          note: draft.note ?? undefined,
+          date: draft.date,
+          clientId: `telegram:ai:${draftId}`,
+        },
+        "ai",
+      );
+      await edit(await savedText(t, link.locale, link.userId, record, today), recordButtons(t, record.id));
+      return;
+    }
+
     if (action === "k") {
       const draftId = longId(first);
       const currency = second === "USD" || second === "KHR" ? second : null;
@@ -323,6 +480,28 @@ async function handleCallback(api: BotApi, update: Update, now: Date): Promise<v
   }
 }
 
+/** /summary: the AI month summary (numbers from SQL), in the bot's language. */
+async function aiDraftFreeSummary(api: BotApi, link: TelegramLink, chatId: number, month: string, now: Date): Promise<void> {
+  const t = translator(link.locale);
+  const settings = await getSettings(link.userId);
+  if (!settings.aiConsent) {
+    await api.sendMessage(chatId, t("aiNotice"), {
+      reply_markup: { inline_keyboard: [[{ text: t("aiAgree"), callback_data: "ai:ok" }]] },
+    });
+    return;
+  }
+  try {
+    const summary = await monthSummary(link.userId, month, link.locale, now);
+    await api.sendMessage(chatId, summary ? summary.text : t("summaryNone"));
+  } catch (error) {
+    if (error instanceof ServiceError && AI_ERRORS[error.code]) {
+      await api.sendMessage(chatId, t(AI_ERRORS[error.code]));
+      return;
+    }
+    throw error;
+  }
+}
+
 /** Handles one Telegram update. Private chats only. */
 export async function handleUpdate(api: BotApi, update: Update, now = new Date()): Promise<void> {
   const chat = update.message?.chat ?? update.callback_query?.message?.chat;
@@ -332,6 +511,7 @@ export async function handleUpdate(api: BotApi, update: Update, now = new Date()
   }
   if (update.message?.text && update.message.from) return handleText(api, update, now);
   if (update.callback_query) return handleCallback(api, update, now);
+  if (update.message?.from && (await handleMedia(api, update, now))) return;
   if (update.message?.from) {
     // Photos, stickers and other messages: show how to write a record
     const link = await getLinkByTelegramUser(update.message.from.id);

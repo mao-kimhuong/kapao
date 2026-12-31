@@ -137,7 +137,16 @@ export async function forgetUpdate(updateId: number): Promise<void> {
   await db().delete(telegramUpdates).where(eq(telegramUpdates.updateId, updateId));
 }
 
-export type Draft = { type: "income" | "expense"; amount: string; words: string; date: string };
+export type Draft = {
+  type: "income" | "expense";
+  amount: string;
+  words: string;
+  date: string;
+  /** Set for AI drafts, which arrive complete */
+  currency?: "USD" | "KHR" | null;
+  categoryId?: string | null;
+  note?: string | null;
+};
 
 export async function createDraft(userId: string, draft: Draft, now = new Date()): Promise<string> {
   checkUserId(userId);
@@ -157,7 +166,15 @@ export async function takeDraft(userId: string, draftId: string, now = new Date(
     .where(and(eq(telegramDrafts.userId, userId), eq(telegramDrafts.id, draftId)))
     .returning();
   if (!row || row.expiresAt <= now) return null;
-  return { type: row.type as Draft["type"], amount: row.amount, words: row.words, date: row.date };
+  return {
+    type: row.type as Draft["type"],
+    amount: row.amount,
+    words: row.words,
+    date: row.date,
+    currency: row.currency as Draft["currency"],
+    categoryId: row.categoryId,
+    note: row.note,
+  };
 }
 
 /** The newest record saved from Telegram, for /undo. */

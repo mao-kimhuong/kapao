@@ -1,8 +1,10 @@
 import type { Update } from "grammy/types";
-import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { setupTestDb, SYSTEM } from "../test/db";
 import { deleteAllUserData } from "../services/account";
 import { setBudget } from "../services/budgets";
+import { setAiConsent } from "../services/ai-usage";
+import { setAiProviderForTests, type RawDraft } from "../ai/provider";
 import { ensureUserSetup, updateSettings } from "../services/settings";
 import {
   createLinkCode,
@@ -31,6 +33,11 @@ class FakeApi implements BotApi {
   async editMessageText(chatId: number, _messageId: number, text: string, other?: { reply_markup?: unknown }) {
     this.sent.push({ method: "editMessageText", chatId, text, markup: other?.reply_markup });
     return {};
+  }
+  downloads: string[] = [];
+  async downloadFile(fileId: string) {
+    this.downloads.push(fileId);
+    return new Uint8Array([1, 2, 3]);
   }
   async answerCallbackQuery(_id: string, other?: { text?: string }) {
     this.sent.push({ method: "answerCallbackQuery", callbackText: other?.text });
@@ -415,6 +422,7 @@ describe("daily summary", () => {
       },
       editMessageText: async () => ({}),
       answerCallbackQuery: async () => ({}),
+      downloadFile: async () => new Uint8Array(),
     };
     const result = await sendDailySummaries(failing, new Date("2027-02-01T13:00:00Z"));
     expect(result.failed).toBeGreaterThanOrEqual(1);
@@ -441,5 +449,153 @@ describe("budget warnings in replies", () => {
     expect(api.last().text).toContain("Budget Food: 80% used ($8.00 of $10.00)");
     await send(api, messageUpdate(9001, "food 12300"));
     expect(api.last().text).toContain("Budget Food: over by $1.00 ($11.00 of $10.00)");
+  });
+});
+
+describe("AI drafts in Telegram", () => {
+  const ai = {
+    draft: { found: true, type: "expense", amount: "8.50", currency: "USD", category: "c1", note: "Lucky Supermarket", date: null } as RawDraft,
+    calls: [] as string[],
+    async extractRecord(input: { text?: string; image?: unknown }) {
+      this.calls.push(input.image ? "image" : `text:${input.text}`);
+      return { draft: this.draft, inputTokens: 1, outputTokens: 1 };
+    },
+    async transcribe() {
+      this.calls.push("transcribe");
+      return "fuel 20500 riel";
+    },
+    async writeSummary() {
+      this.calls.push("summary");
+      return { text: "December 2026: you spent $8.50.", inputTokens: 1, outputTokens: 1 };
+    },
+  };
+  const env = { ...process.env };
+
+  beforeEach(() => {
+    ai.calls = [];
+    setAiProviderForTests(ai);
+    process.env.AI_ENABLED = "true";
+    process.env.ANTHROPIC_API_KEY = "test";
+    process.env.OPENAI_API_KEY = "test";
+    process.env.AI_MONTHLY_LIMIT = "30";
+  });
+  afterEach(() => {
+    process.env = { ...env };
+    setAiProviderForTests(undefined);
+  });
+
+  const photoUpdate = (fromId: number): Update =>
+    ({
+      update_id: nextUpdateId++,
+      message: {
+        message_id: 1, date: Math.floor(NOW.getTime() / 1000),
+        from: { id: fromId, is_bot: false, first_name: "T" },
+        chat: { id: fromId, type: "private", first_name: "T" },
+        photo: [
+          { file_id: "small", file_unique_id: "s", width: 90, height: 90, file_size: 1000 },
+          { file_id: "big", file_unique_id: "b", width: 1280, height: 1280, file_size: 200000 },
+        ],
+      },
+    }) as Update;
+
+  const voiceUpdate = (fromId: number): Update =>
+    ({
+      update_id: nextUpdateId++,
+      message: {
+        message_id: 1, date: Math.floor(NOW.getTime() / 1000),
+        from: { id: fromId, is_bot: false, first_name: "T" },
+        chat: { id: fromId, type: "private", first_name: "T" },
+        voice: { file_id: "v1", file_unique_id: "v", duration: 4, mime_type: "audio/ogg", file_size: 9000 },
+      },
+    }) as Update;
+
+  it("asks for consent first, then reads a receipt photo into a draft; Save saves it", async () => {
+    const userId = await linkedUser(10001);
+    await send(api, photoUpdate(10001));
+    expect(api.last().text).toContain("AI providers");
+    expect(api.buttons()).toEqual(["ai:ok"]);
+    expect(ai.calls).toEqual([]);
+
+    await send(api, callbackUpdate(10001, "ai:ok"));
+    expect(api.last().text).toContain("AI helper is on");
+
+    await send(api, photoUpdate(10001));
+    expect(api.downloads.at(-1)).toBe("big");
+    expect(api.last().text).toBe("Draft: Food −$8.50\n≈ ៛34,900\nNote: Lucky Supermarket");
+    expect((await listTransactions(userId)).items).toEqual([]);
+
+    const [save] = api.buttons();
+    await send(api, callbackUpdate(10001, save));
+    expect(api.last().text).toBe("Saved: Food −$8.50\n≈ ៛34,900\nNote: Lucky Supermarket");
+    const { items } = await listTransactions(userId);
+    expect(items.map((i) => [i.amount, i.currency, i.source])).toEqual([["8.50", "USD", "ai"]]);
+
+    // The same button again saves nothing more
+    await send(api, callbackUpdate(10001, save));
+    expect((await listTransactions(userId)).items).toHaveLength(1);
+  });
+
+  it("Cancel saves nothing; a voice note is transcribed then read", async () => {
+    const userId = await linkedUser(10002);
+    await setAiConsent(userId, true);
+    ai.draft = { found: true, type: "expense", amount: "20500", currency: "KHR", category: "c2", note: "fuel", date: null };
+    await send(api, voiceUpdate(10002));
+    expect(ai.calls).toEqual(["transcribe", "text:fuel 20500 riel"]);
+    expect(api.last().text).toBe("Draft: Transport −៛20,500\n≈ $5.00\nNote: fuel");
+    const [, cancel] = api.buttons();
+    await send(api, callbackUpdate(10002, cancel));
+    expect(api.last().text).toBe("Cancelled. Nothing was saved.");
+    expect((await listTransactions(userId)).items).toEqual([]);
+  });
+
+  it("sends sentences the parser cannot read to the AI, but not ones it can", async () => {
+    const userId = await linkedUser(10003);
+    await setAiConsent(userId, true);
+    await send(api, messageUpdate(10003, "food 12300"));
+    expect(ai.calls).toEqual([]);
+    await send(api, messageUpdate(10003, "bought noodles for twelve thousand riel"));
+    expect(ai.calls).toEqual(["text:bought noodles for twelve thousand riel"]);
+    expect(api.last().text).toMatch(/^Draft: /);
+  });
+
+  it("falls back to the simple reply when AI is off, and says when the limit is reached", async () => {
+    const userId = await linkedUser(10004);
+    await setAiConsent(userId, true);
+    process.env.AI_ENABLED = "false";
+    await send(api, messageUpdate(10004, "bought noodles"));
+    expect(api.last().text).toContain("could not find an amount");
+    await send(api, photoUpdate(10004));
+    expect(api.last().text).toContain("AI helper is off");
+
+    process.env.AI_ENABLED = "true";
+    process.env.AI_MONTHLY_LIMIT = "1";
+    await send(api, photoUpdate(10004));
+    await send(api, photoUpdate(10004));
+    expect(api.last().text).toContain("used all your AI uses");
+    expect(ai.calls).toHaveLength(1);
+  });
+
+  it("/summary writes the month summary from SQL facts", async () => {
+    const userId = await linkedUser(10005);
+    await setAiConsent(userId, true);
+    await send(api, messageUpdate(10005, "/summary"));
+    expect(api.last().text).toBe("No AI summary: there are no records this month yet.");
+    await send(api, messageUpdate(10005, "food $8.50"));
+    await send(api, messageUpdate(10005, "/summary"));
+    expect(api.last().text).toBe("December 2026: you spent $8.50.");
+  });
+
+  it("another user cannot save or cancel someone else's AI draft", async () => {
+    const a = await linkedUser(10006);
+    const b = await linkedUser(10007);
+    await setAiConsent(a, true);
+    await send(api, photoUpdate(10006));
+    const [save, cancel] = api.buttons();
+    await send(api, callbackUpdate(10007, save));
+    await send(api, callbackUpdate(10007, cancel));
+    expect(api.last().text).toContain("expired");
+    expect((await listTransactions(b)).items).toEqual([]);
+    await send(api, callbackUpdate(10006, save));
+    expect((await listTransactions(a)).items).toHaveLength(1);
   });
 });
