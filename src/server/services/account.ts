@@ -4,7 +4,7 @@ import { db, schema } from "../db";
 import { checkUserId } from "./errors";
 
 const {
-  transactions, transfers, categories, wallets, userSettings, telegramLinks, telegramLinkCodes, telegramDrafts, budgets, recurringRules, goals, debts,
+  transactions, transfers, categories, wallets, userSettings, telegramLinks, telegramLinkCodes, telegramDrafts, budgets, recurringRules, goals, debts, aiUsage, aiSummaries,
 } = schema;
 
 /** One CSV cell, quoted when needed and guarded against formula injection. */
@@ -52,6 +52,8 @@ export async function deleteAllUserData(userId: string): Promise<void> {
   await db().delete(telegramLinks).where(eq(telegramLinks.userId, userId));
   await db().delete(telegramLinkCodes).where(eq(telegramLinkCodes.userId, userId));
   await db().delete(telegramDrafts).where(eq(telegramDrafts.userId, userId));
+  await db().delete(aiUsage).where(eq(aiUsage.userId, userId));
+  await db().delete(aiSummaries).where(eq(aiSummaries.userId, userId));
   await db().delete(budgets).where(eq(budgets.userId, userId));
   await db().delete(recurringRules).where(eq(recurringRules.userId, userId));
   await db().delete(goals).where(eq(goals.userId, userId));

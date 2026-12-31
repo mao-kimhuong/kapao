@@ -10,6 +10,7 @@ import {
   numeric,
   pgSchema,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   unique,
@@ -44,6 +45,8 @@ export const userSettings = pgTable(
     locale: text("locale").notNull().default("km"),
     timezone: text("timezone").notNull().default("Asia/Phnom_Penh"),
     theme: text("theme").notNull().default("system"),
+    // When the user accepted that AI content goes to an AI provider (stage 4)
+    aiConsentAt: timestamp("ai_consent_at", { withTimezone: true }),
     ...timestamps,
   },
   (t) => [
@@ -226,6 +229,10 @@ export const telegramDrafts = pgTable(
     amount: text("amount").notNull(),
     words: text("words").notNull().default(""),
     date: date("date", { mode: "string" }).notNull(),
+    // Set for AI drafts (photo, voice, free text), which arrive complete
+    currency: text("currency"),
+    categoryId: uuid("category_id"),
+    note: text("note"),
     expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -406,4 +413,45 @@ export const debtPayments = pgTable(
     }),
     check("debt_payments_amount", sql`${t.amount} > 0`),
   ],
+);
+
+// Stage 4: AI
+
+/**
+ * One row per AI use, for the monthly limit. Stores no content: no text,
+ * photos, audio or answers. month = the first day of the user's local month.
+ */
+export const aiUsage = pgTable(
+  "ai_usage",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: userId(),
+    kind: text("kind").notNull(),
+    month: date("month", { mode: "string" }).notNull(),
+    inputTokens: integer("input_tokens"),
+    outputTokens: integer("output_tokens"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("ai_usage_user_month_idx").on(t.userId, t.month),
+    check("ai_usage_kind", sql`${t.kind} in ('text', 'receipt', 'voice', 'summary')`),
+  ],
+);
+
+/**
+ * The last AI month summary per user, month and language, with a hash of
+ * the SQL facts it was written from. A new summary is only written (and
+ * counted) when the facts change.
+ */
+export const aiSummaries = pgTable(
+  "ai_summaries",
+  {
+    userId: userId(),
+    month: text("month").notNull(),
+    locale: text("locale").notNull(),
+    factsHash: text("facts_hash").notNull(),
+    text: text("text").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.month, t.locale] })],
 );

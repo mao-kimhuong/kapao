@@ -79,7 +79,8 @@
     "recurring": "Recurring",
     "goals": "Goals",
     "debts": "Debts",
-    "tools": "Money tools"
+    "tools": "Money tools",
+    "ai": "AI helper"
   },
   "errors": {
     "generic": "Something went wrong. Please try again.",
@@ -94,7 +95,12 @@
     "rate": "Enter a rate above 0.",
     "notFoundTitle": "Page not found",
     "goHome": "Go to Home",
-    "errorTitle": "Something went wrong"
+    "errorTitle": "Something went wrong",
+    "ai_off": "The AI helper is turned off.",
+    "ai_consent": "Please read and accept the AI notice first.",
+    "ai_limit": "You have used all your AI uses for this month.",
+    "ai_failed": "The AI helper could not answer. Please try again.",
+    "ai_unreadable": "No record was found in this. Try a clearer photo, or say the amount."
   },
   "auth": {
     "signInTitle": "Sign in",
@@ -318,7 +324,19 @@
     "error": "Something went wrong. Please try again.",
     "notFound": "This record is no longer there.",
     "budgetNear": "Budget {category}: {pct}% used ({spent} of {limit})",
-    "budgetOver": "Budget {category}: over by {amount} ({spent} of {limit})"
+    "budgetOver": "Budget {category}: over by {amount} ({spent} of {limit})",
+    "aiNotice": "Kapao can read receipt photos, voice notes and sentences with AI. What you send goes to AI providers (Anthropic, OpenAI) to be read; Kapao does not keep photos or audio. You always confirm the draft. Turn it on?",
+    "aiAgree": "I agree",
+    "aiAgreed": "The AI helper is on. Please send it again.",
+    "aiDraft": "Draft: {category} {amount}",
+    "aiSave": "Save",
+    "aiCancel": "Cancel",
+    "aiCancelled": "Cancelled. Nothing was saved.",
+    "aiLimit": "You have used all your AI uses for this month. You can still type records like: food 12300",
+    "aiOff": "The AI helper is off. Type records like: food 12300",
+    "aiFailed": "The AI helper could not read this. Please try again, or type it like: food 12300",
+    "aiUnreadable": "No record was found in this. Try a clearer photo, or type it like: food 12300",
+    "summaryNone": "No AI summary: there are no records this month yet."
   },
   "budgets": {
     "title": "Budgets",
@@ -447,5 +465,31 @@
     "byCategory": "Spending by category",
     "noRecords": "No records in this month.",
     "page": "Page {page}"
+  },
+  "ai": {
+    "title": "AI helper",
+    "intro": "Send a sentence, a receipt photo or a voice note. You get a draft to check before anything is saved.",
+    "noticeTitle": "Before you start",
+    "noticeBody": "What you send here (text, a receipt photo or a voice note) goes to AI providers to be read: Anthropic for text and photos, OpenAI for voice. Kapao does not keep your photos or voice notes after reading them. The AI can make mistakes, so you always check the draft before it is saved.",
+    "agree": "I understand, turn on the AI helper",
+    "withdraw": "Turn off the AI helper",
+    "remaining": "{remaining} of {limit} AI uses left this month",
+    "textLabel": "Describe it",
+    "textPlaceholder": "e.g. lunch with Dara 15,000 riel yesterday",
+    "makeDraft": "Make a draft",
+    "photo": "Receipt photo",
+    "photoButton": "Take or choose a photo",
+    "voice": "Voice note",
+    "record": "Record",
+    "stop": "Stop and read",
+    "reading": "Reading…",
+    "draftReady": "Check the draft, then save.",
+    "summaryTitle": "AI summary",
+    "summaryButton": "Write a summary",
+    "summaryNote": "Numbers come from your records; the AI only writes the sentences. This is not financial advice.",
+    "off": "The AI helper is not turned on for this app.",
+    "voiceOff": "Voice notes are not set up yet.",
+    "useAi": "Photo, voice or sentence",
+    "micDenied": "Kapao cannot use the microphone. Allow it in your browser settings."
   }
 }

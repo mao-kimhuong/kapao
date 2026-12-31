@@ -7,7 +7,12 @@ export type ServiceErrorCode =
   | "category_not_found"
   | "category_type"
   | "last_wallet"
-  | "same_wallet";
+  | "same_wallet"
+  | "ai_off"
+  | "ai_consent"
+  | "ai_limit"
+  | "ai_failed"
+  | "ai_unreadable";
 
 /** An expected failure. `code` maps to a message in the `errors` namespace. */
 export class ServiceError extends Error {

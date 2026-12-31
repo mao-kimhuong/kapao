@@ -18,6 +18,7 @@ export type Settings = {
   locale: Locale;
   timezone: string;
   theme: Theme;
+  aiConsent: boolean;
 };
 
 const DEFAULT_WALLET_NAME: Record<Locale, string> = { en: "Cash", km: "សាច់ប្រាក់" };
@@ -59,6 +60,7 @@ export async function getSettings(userId: string): Promise<Settings> {
     locale: row.locale as Locale,
     timezone: row.timezone,
     theme: row.theme as Theme,
+    aiConsent: row.aiConsentAt !== null,
   };
 }
 
