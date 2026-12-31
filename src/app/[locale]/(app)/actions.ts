@@ -1,0 +1,152 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
+import { THEME_COOKIE } from "@/lib/theme";
+import { getAuth, requireUser } from "@/server/auth";
+import { deleteAllUserData } from "@/server/services/account";
+import {
+  createCategory,
+  removeCategory,
+  setCategoryArchived,
+  updateCategory,
+} from "@/server/services/categories";
+import { ServiceError, type ServiceErrorCode } from "@/server/services/errors";
+import { updateSettings } from "@/server/services/settings";
+import {
+  createTransaction,
+  deleteTransaction,
+  listTransactions,
+  restoreTransaction,
+  updateTransaction,
+  type Transaction,
+  type TransactionFilters,
+} from "@/server/services/transactions";
+import { createTransfer, deleteTransfer, restoreTransfer } from "@/server/services/transfers";
+import { createWallet, removeWallet, setWalletArchived, updateWallet } from "@/server/services/wallets";
+
+export type ActionResult<T = null> = { ok: true; data: T } | { ok: false; error: ServiceErrorCode | "generic" };
+
+/**
+ * Runs a service with the user id from the server session (never from the
+ * request), and turns failures into an error code the UI can translate.
+ */
+async function run<T>(fn: (userId: string) => Promise<T>, refresh = true): Promise<ActionResult<T>> {
+  const user = await requireUser();
+  try {
+    const data = await fn(user.id);
+    if (refresh) revalidatePath("/[locale]", "layout");
+    return { ok: true, data };
+  } catch (error) {
+    if (error instanceof ServiceError) return { ok: false, error: error.code };
+    // Log only the kind of error: never amounts, notes or other user data
+    console.error("action failed:", error instanceof Error ? error.name : "unknown");
+    return { ok: false, error: "generic" };
+  }
+}
+
+export async function saveTransaction(input: unknown, id?: string) {
+  return run(async (userId) => {
+    const t = id ? await updateTransaction(userId, id, input) : await createTransaction(userId, input);
+    return { id: t.id };
+  });
+}
+
+export async function removeTransaction(id: string) {
+  return run((userId) => deleteTransaction(userId, id));
+}
+
+export async function undoRemoveTransaction(id: string) {
+  return run(async (userId) => {
+    await restoreTransaction(userId, id);
+    return null;
+  });
+}
+
+export async function loadTransactions(filters: TransactionFilters) {
+  return run<{ items: Transaction[]; nextCursor: string | null }>(
+    (userId) => listTransactions(userId, filters),
+    false,
+  );
+}
+
+export async function saveWallet(input: unknown, id?: string) {
+  return run(async (userId) => {
+    const w = id ? await updateWallet(userId, id, input) : await createWallet(userId, input);
+    return { id: w.id };
+  });
+}
+
+export async function archiveWallet(id: string, archived: boolean) {
+  return run(async (userId) => {
+    await setWalletArchived(userId, id, archived);
+    return null;
+  });
+}
+
+export async function removeWalletAction(id: string) {
+  return run((userId) => removeWallet(userId, id));
+}
+
+export async function saveTransfer(input: unknown) {
+  return run(async (userId) => {
+    const t = await createTransfer(userId, input);
+    return { id: t.id };
+  });
+}
+
+export async function removeTransfer(id: string) {
+  return run((userId) => deleteTransfer(userId, id));
+}
+
+export async function undoRemoveTransfer(id: string) {
+  return run(async (userId) => {
+    await restoreTransfer(userId, id);
+    return null;
+  });
+}
+
+export async function saveSettings(input: Record<string, unknown>) {
+  const result = await run(async (userId) => {
+    const settings = await updateSettings(userId, input);
+    return settings;
+  });
+  if (result.ok && "theme" in input) {
+    (await cookies()).set(THEME_COOKIE, result.data.theme, {
+      path: "/",
+      maxAge: 60 * 60 * 24 * 365,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+    });
+  }
+  return result;
+}
+
+export async function saveCategory(input: Record<string, unknown>, id?: string) {
+  return run(async (userId) => {
+    const c = id ? await updateCategory(userId, id, input) : await createCategory(userId, input);
+    return { id: c.id };
+  });
+}
+
+export async function archiveCategory(id: string, archived: boolean) {
+  return run(async (userId) => {
+    await setCategoryArchived(userId, id, archived);
+    return null;
+  });
+}
+
+export async function removeCategoryAction(id: string) {
+  return run((userId) => removeCategory(userId, id));
+}
+
+/** Deletes all Kapao data and signs out. The Neon Auth login stays (see DECISIONS.md). */
+export async function deleteAccount(confirm: string) {
+  if (confirm !== "DELETE") return { ok: false, error: "invalid" } as const;
+  const result = await run((userId) => deleteAllUserData(userId), false);
+  if (result.ok) {
+    await getAuth().signOut();
+    (await cookies()).delete(THEME_COOKIE);
+  }
+  return result;
+}

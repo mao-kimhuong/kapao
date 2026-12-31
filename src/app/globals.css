@@ -1,26 +1,197 @@
 @import "tailwindcss";
 
+/* Colours from docs/DESIGN.md. Light by default; dark follows the device
+   unless the user picked a theme (data-theme on <html>). */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --primary: #1d4ed8;
+  --primary-pressed: #1e40af;
+  --primary-soft: #dbeafe;
+  --on-primary: #ffffff;
+  --bg: #ffffff;
+  --surface: #f4f6f9;
+  --surface-raised: #ffffff;
+  --text: #111827;
+  --text-muted: #4b5563;
+  --border: #e5e7eb;
+  --border-strong: #7b8494;
+  --success: #15803d;
+  --warning: #92400e;
+  --danger: #b91c1c;
+  --on-danger: #ffffff;
+  /* The Home card stays blue in both themes */
+  --card: #1d4ed8;
+  --card-flap: #1e40af;
+  --card-text: #ffffff;
+  --card-muted: #dbeafe;
+  --card-line: #6f90ea;
+  --bar: #7b9bea;
+  color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  :root:not([data-theme="light"]) {
+    --primary: #60a5fa;
+    --primary-pressed: #93c5fd;
+    --primary-soft: #172554;
+    --on-primary: #0b1220;
+    --bg: #121212;
+    --surface: #1c1c1e;
+    --surface-raised: #262628;
+    --text: #f3f4f6;
+    --text-muted: #a1a1aa;
+    --border: #2e2e30;
+    --border-strong: #6b7280;
+    --success: #4ade80;
+    --warning: #fbbf24;
+    --danger: #f87171;
+    --on-danger: #0b1220;
+    --card: #1e3a8a;
+    --card-flap: #172554;
+    --card-text: #ffffff;
+    --card-muted: #bfdbfe;
+    --card-line: #3b5bb5;
+    --bar: #3b5bb5;
+    color-scheme: dark;
   }
 }
 
+:root[data-theme="dark"] {
+  --primary: #60a5fa;
+  --primary-pressed: #93c5fd;
+  --primary-soft: #172554;
+  --on-primary: #0b1220;
+  --bg: #121212;
+  --surface: #1c1c1e;
+  --surface-raised: #262628;
+  --text: #f3f4f6;
+  --text-muted: #a1a1aa;
+  --border: #2e2e30;
+  --border-strong: #6b7280;
+  --success: #4ade80;
+  --warning: #fbbf24;
+  --danger: #f87171;
+  --on-danger: #0b1220;
+  --card: #1e3a8a;
+  --card-flap: #172554;
+  --card-text: #ffffff;
+  --card-muted: #bfdbfe;
+  --card-line: #3b5bb5;
+  --bar: #3b5bb5;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-primary: var(--primary);
+  --color-primary-pressed: var(--primary-pressed);
+  --color-primary-soft: var(--primary-soft);
+  --color-on-primary: var(--on-primary);
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-text: var(--text);
+  --color-muted: var(--text-muted);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+  --color-card: var(--card);
+  --color-card-flap: var(--card-flap);
+  --color-card-text: var(--card-text);
+  --color-card-muted: var(--card-muted);
+  --color-card-line: var(--card-line);
+  --color-bar: var(--bar);
+  --font-sans: var(--font-kantumruy), "Noto Sans Khmer", system-ui, sans-serif;
+  --radius-control: 10px;
+  --radius-card: 16px;
+}
+
+html {
+  background: var(--bg);
+}
+
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.6;
+  font-variant-numeric: tabular-nums;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Khmer needs room above and below; never squeeze line height under 1.6 */
+:lang(km) {
+  line-height: 1.7;
+}
+
+:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+input,
+select,
+textarea,
+button {
+  font: inherit;
+}
+
+.field {
+  height: 48px;
+  width: 100%;
+  min-width: 0;
+  padding: 0 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  background: var(--surface-raised);
+  color: var(--text);
+}
+
+.field:focus {
+  border-color: var(--primary);
+}
+
+.btn {
+  min-height: 48px;
+  padding: 0 16px;
+  border-radius: 10px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.btn-primary {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.btn-primary:active:not(:disabled) {
+  background: var(--primary-pressed);
+}
+
+.btn-outline {
+  border: 1px solid var(--border-strong);
+  background: var(--surface-raised);
+  color: var(--text);
+}
+
+.btn-danger {
+  background: var(--danger);
+  color: var(--on-danger);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
 }
