@@ -14,3 +14,6 @@
 - **Hand-written service worker instead of `@serwist/next`.** Its only job is to show `offline.html` when a page cannot load. It caches nothing else, so no private data is ever stored. Serwist also needs webpack, and this app builds with Turbopack.
 - **Default language Khmer.** The first visit uses the browser language when it is English, otherwise Khmer.
 - **Account deletion removes all Kapao data.** Neon Auth does not support self-service user deletion (the API returns 404). The login itself must be removed by the project admin with the Neon API or CLI until Neon supports it.
+- **Dev logging of Server Function arguments is off** (`logging.serverFunctions: false`). Next 16 prints action arguments in the dev terminal, which would log amounts and notes.
+- **History search sits in the address (`?q=`).** That keeps links and the back button working, but hosting logs may record the search words. Move search to a POST if that becomes a concern.
+- **`npm run db:migrate` loads `.env.local`** in `drizzle.config.ts`. Migrations were run on the dev branch on 2026-12-31 with the user's OK.
