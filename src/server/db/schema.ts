@@ -1,0 +1,180 @@
+import { sql } from "drizzle-orm";
+import {
+  check,
+  date,
+  foreignKey,
+  index,
+  integer,
+  numeric,
+  pgSchema,
+  pgTable,
+  text,
+  timestamp,
+  unique,
+  uniqueIndex,
+  uuid,
+} from "drizzle-orm/pg-core";
+
+// Neon Auth owns this table. It is declared (not exported) only so foreign
+// keys can point at it; migrations never create or change it.
+const neonAuth = pgSchema("neon_auth");
+const authUser = neonAuth.table("user", { id: uuid("id").primaryKey() });
+
+const userId = () =>
+  uuid("user_id")
+    .notNull()
+    .references(() => authUser.id, { onDelete: "cascade" });
+
+const timestamps = {
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+};
+
+const money = (name: string) => numeric(name, { precision: 14, scale: 2 });
+const rate = (name: string) => numeric(name, { precision: 10, scale: 2 });
+
+export const userSettings = pgTable(
+  "user_settings",
+  {
+    userId: userId().primaryKey(),
+    mainCurrency: text("main_currency").notNull().default("USD"),
+    khrPerUsd: rate("khr_per_usd").notNull().default("4100"),
+    locale: text("locale").notNull().default("km"),
+    timezone: text("timezone").notNull().default("Asia/Phnom_Penh"),
+    theme: text("theme").notNull().default("system"),
+    ...timestamps,
+  },
+  (t) => [
+    check("user_settings_currency", sql`${t.mainCurrency} in ('USD', 'KHR')`),
+    check("user_settings_rate", sql`${t.khrPerUsd} > 0`),
+    check("user_settings_locale", sql`${t.locale} in ('en', 'km')`),
+    check("user_settings_theme", sql`${t.theme} in ('system', 'light', 'dark')`),
+  ],
+);
+
+export const wallets = pgTable(
+  "wallets",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: userId(),
+    name: text("name").notNull(),
+    kind: text("kind").notNull().default("cash"),
+    openingUsd: money("opening_usd").notNull().default("0"),
+    openingKhr: money("opening_khr").notNull().default("0"),
+    archivedAt: timestamp("archived_at", { withTimezone: true }),
+    ...timestamps,
+  },
+  (t) => [
+    index("wallets_user_idx").on(t.userId),
+    // Lets records point at (user_id, wallet_id), so a record can never use
+    // another user's wallet, even if a service check were missed.
+    unique("wallets_user_id_id").on(t.userId, t.id),
+    check("wallets_kind", sql`${t.kind} in ('cash', 'bank', 'ewallet')`),
+    check("wallets_opening", sql`${t.openingUsd} >= 0 and ${t.openingKhr} >= 0`),
+    check("wallets_whole_khr", sql`${t.openingKhr} = trunc(${t.openingKhr})`),
+  ],
+);
+
+export const categories = pgTable(
+  "categories",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    // null = system default, shared by everyone and read only
+    userId: uuid("user_id").references(() => authUser.id, { onDelete: "cascade" }),
+    code: text("code"),
+    nameEn: text("name_en").notNull(),
+    nameKm: text("name_km").notNull(),
+    type: text("type").notNull(),
+    icon: text("icon").notNull().default("circle"),
+    sortOrder: integer("sort_order").notNull().default(100),
+    archivedAt: timestamp("archived_at", { withTimezone: true }),
+    ...timestamps,
+  },
+  (t) => [
+    index("categories_user_idx").on(t.userId),
+    uniqueIndex("categories_system_code").on(t.code).where(sql`${t.userId} is null`),
+    check("categories_type", sql`${t.type} in ('income', 'expense')`),
+  ],
+);
+
+export const transactions = pgTable(
+  "transactions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: userId(),
+    type: text("type").notNull(),
+    amount: money("amount").notNull(),
+    currency: text("currency").notNull(),
+    khrPerUsd: rate("khr_per_usd").notNull(),
+    walletId: uuid("wallet_id").notNull(),
+    categoryId: uuid("category_id")
+      .notNull()
+      .references(() => categories.id),
+    note: text("note"),
+    date: date("date", { mode: "string" }).notNull(),
+    source: text("source").notNull().default("web"),
+    clientId: text("client_id"),
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
+    ...timestamps,
+  },
+  (t) => [
+    index("transactions_user_date_idx").on(t.userId, t.date.desc(), t.createdAt.desc()),
+    index("transactions_user_wallet_idx").on(t.userId, t.walletId),
+    index("transactions_user_category_idx").on(t.userId, t.categoryId),
+    unique("transactions_user_client").on(t.userId, t.clientId),
+    foreignKey({
+      name: "transactions_wallet_fk",
+      columns: [t.userId, t.walletId],
+      foreignColumns: [wallets.userId, wallets.id],
+    }),
+    check("transactions_type", sql`${t.type} in ('income', 'expense')`),
+    check("transactions_currency", sql`${t.currency} in ('USD', 'KHR')`),
+    check("transactions_amount", sql`${t.amount} > 0`),
+    check("transactions_rate", sql`${t.khrPerUsd} > 0`),
+    check("transactions_whole_khr", sql`${t.currency} <> 'KHR' or ${t.amount} = trunc(${t.amount})`),
+    check("transactions_source", sql`${t.source} in ('web', 'telegram', 'recurring', 'ai')`),
+  ],
+);
+
+export const transfers = pgTable(
+  "transfers",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: userId(),
+    fromWalletId: uuid("from_wallet_id").notNull(),
+    fromCurrency: text("from_currency").notNull(),
+    fromAmount: money("from_amount").notNull(),
+    toWalletId: uuid("to_wallet_id").notNull(),
+    toCurrency: text("to_currency").notNull(),
+    toAmount: money("to_amount").notNull(),
+    date: date("date", { mode: "string" }).notNull(),
+    note: text("note"),
+    clientId: text("client_id"),
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
+    ...timestamps,
+  },
+  (t) => [
+    index("transfers_user_date_idx").on(t.userId, t.date.desc()),
+    unique("transfers_user_client").on(t.userId, t.clientId),
+    foreignKey({
+      name: "transfers_from_wallet_fk",
+      columns: [t.userId, t.fromWalletId],
+      foreignColumns: [wallets.userId, wallets.id],
+    }),
+    foreignKey({
+      name: "transfers_to_wallet_fk",
+      columns: [t.userId, t.toWalletId],
+      foreignColumns: [wallets.userId, wallets.id],
+    }),
+    check("transfers_currency", sql`${t.fromCurrency} in ('USD', 'KHR') and ${t.toCurrency} in ('USD', 'KHR')`),
+    check("transfers_amount", sql`${t.fromAmount} > 0 and ${t.toAmount} > 0`),
+    check(
+      "transfers_whole_khr",
+      sql`(${t.fromCurrency} <> 'KHR' or ${t.fromAmount} = trunc(${t.fromAmount})) and (${t.toCurrency} <> 'KHR' or ${t.toAmount} = trunc(${t.toAmount}))`,
+    ),
+    check(
+      "transfers_not_same",
+      sql`${t.fromWalletId} <> ${t.toWalletId} or ${t.fromCurrency} <> ${t.toCurrency}`,
+    ),
+  ],
+);
