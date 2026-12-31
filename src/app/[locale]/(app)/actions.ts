@@ -6,6 +6,7 @@ import { THEME_COOKIE } from "@/lib/theme";
 import { getAuth, requireUser } from "@/server/auth";
 import { deleteAllUserData } from "@/server/services/account";
 import { copyBudgets, removeBudget, setBudget } from "@/server/services/budgets";
+import { createRecurring, deleteRecurring, setRecurringPaused, updateRecurring } from "@/server/services/recurring";
 import {
   createCategory,
   removeCategory,
@@ -181,4 +182,19 @@ export async function removeBudgetAction(id: string) {
 
 export async function copyBudgetsAction(fromMonth: string, toMonth: string) {
   return run((userId) => copyBudgets(userId, fromMonth, toMonth));
+}
+
+export async function saveRecurring(input: Record<string, unknown>, id?: string) {
+  return run(async (userId) => {
+    const rule = id ? await updateRecurring(userId, id, input) : await createRecurring(userId, input);
+    return { id: rule.id };
+  });
+}
+
+export async function pauseRecurring(id: string, paused: boolean) {
+  return run((userId) => setRecurringPaused(userId, id, paused === true));
+}
+
+export async function deleteRecurringAction(id: string) {
+  return run((userId) => deleteRecurring(userId, id));
 }

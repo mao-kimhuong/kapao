@@ -178,7 +178,8 @@ export async function removeCategory(userId: string, categoryId: string): Promis
   checkUserId(userId);
   await getOwnCategory(userId, categoryId);
   const [used] = await rows<{ used: boolean }>(
-    sql`select exists (select 1 from transactions where user_id = ${userId}::uuid and category_id = ${categoryId}::uuid) as used`,
+    sql`select exists (select 1 from transactions where user_id = ${userId}::uuid and category_id = ${categoryId}::uuid)
+         or exists (select 1 from recurring_rules where user_id = ${userId}::uuid and category_id = ${categoryId}::uuid) as used`,
   );
   if (used?.used) {
     await setCategoryArchived(userId, categoryId, true);

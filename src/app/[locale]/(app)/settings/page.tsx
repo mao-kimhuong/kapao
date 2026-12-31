@@ -12,7 +12,7 @@ import { SettingsForm } from "./settings-form";
 import { TelegramSection } from "./telegram-section";
 
 // Money tools, reachable on phones from Settings (the bottom bar has room for five)
-const TOOLS = ["wallets", "budgets"] as const;
+const TOOLS = ["wallets", "budgets", "recurring"] as const;
 
 export async function generateMetadata() {
   const t = await getTranslations("settings");

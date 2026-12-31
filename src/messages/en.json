@@ -336,5 +336,26 @@
     "allSet": "Every category has a budget this month.",
     "alertNear": "{category}: {pct}% of the budget used",
     "alertOver": "{category}: over budget by {amount}"
+  },
+  "recurring": {
+    "title": "Recurring records",
+    "intro": "Rent, salary, phone plans: records that repeat are made for you on their day.",
+    "add": "Add recurring record",
+    "edit": "Edit recurring record",
+    "frequency": "Repeats",
+    "weekly": "Every week",
+    "monthly": "Every month",
+    "yearly": "Every year",
+    "start": "First date",
+    "end": "Last date",
+    "endHint": "Leave empty to repeat with no end.",
+    "lastDayHint": "In months without this day, the last day of the month is used.",
+    "next": "Next: {date}",
+    "paused": "Paused",
+    "ended": "Ended",
+    "pause": "Pause",
+    "resume": "Resume",
+    "empty": "No recurring records yet.",
+    "deleted": "Recurring record deleted. Records already made stay."
   }
 }

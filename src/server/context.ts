@@ -1,6 +1,7 @@
 import { cache } from "react";
 import { getLocale } from "next-intl/server";
 import { requireUser } from "./auth";
+import { runRecurringForUser } from "./services/recurring";
 import { ensureUserSetup, type Locale } from "./services/settings";
 
 /**
@@ -11,5 +12,9 @@ export const getContext = cache(async () => {
   const user = await requireUser();
   const locale = (await getLocale()) as Locale;
   const settings = await ensureUserSetup(user.id, locale);
+  // Catch up recurring records due today, in case the daily job has not run yet
+  await runRecurringForUser(user.id).catch((error) =>
+    console.error("recurring catch-up failed:", error instanceof Error ? error.name : "unknown"),
+  );
   return { user, userId: user.id, settings, locale };
 });

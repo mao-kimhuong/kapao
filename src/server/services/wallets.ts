@@ -175,7 +175,8 @@ export async function removeWallet(userId: string, walletId: string): Promise<"d
   const [used] = await rows<{ used: boolean }>(
     sql`select exists (select 1 from transactions where user_id = ${userId}::uuid and wallet_id = ${walletId}::uuid)
          or exists (select 1 from transfers where user_id = ${userId}::uuid
-                    and (from_wallet_id = ${walletId}::uuid or to_wallet_id = ${walletId}::uuid)) as used`,
+                    and (from_wallet_id = ${walletId}::uuid or to_wallet_id = ${walletId}::uuid))
+         or exists (select 1 from recurring_rules where user_id = ${userId}::uuid and wallet_id = ${walletId}::uuid) as used`,
   );
   if (used?.used) {
     if (!wallet.archived) await setWalletArchived(userId, walletId, true);

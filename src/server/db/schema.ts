@@ -260,3 +260,41 @@ export const budgets = pgTable(
     check("budgets_first_day", sql`extract(day from ${t.month}) = 1`),
   ],
 );
+
+/** A record that repeats. next_index counts occurrences from start_date. */
+export const recurringRules = pgTable(
+  "recurring_rules",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: userId(),
+    type: text("type").notNull(),
+    amount: money("amount").notNull(),
+    currency: text("currency").notNull(),
+    walletId: uuid("wallet_id").notNull(),
+    categoryId: uuid("category_id")
+      .notNull()
+      .references(() => categories.id),
+    note: text("note"),
+    frequency: text("frequency").notNull(),
+    startDate: date("start_date", { mode: "string" }).notNull(),
+    endDate: date("end_date", { mode: "string" }),
+    nextIndex: integer("next_index").notNull().default(0),
+    nextDate: date("next_date", { mode: "string" }).notNull(),
+    pausedAt: timestamp("paused_at", { withTimezone: true }),
+    ...timestamps,
+  },
+  (t) => [
+    index("recurring_user_next_idx").on(t.userId, t.nextDate),
+    foreignKey({
+      name: "recurring_wallet_fk",
+      columns: [t.userId, t.walletId],
+      foreignColumns: [wallets.userId, wallets.id],
+    }),
+    check("recurring_type", sql`${t.type} in ('income', 'expense')`),
+    check("recurring_currency", sql`${t.currency} in ('USD', 'KHR')`),
+    check("recurring_amount", sql`${t.amount} > 0`),
+    check("recurring_whole_khr", sql`${t.currency} <> 'KHR' or ${t.amount} = trunc(${t.amount})`),
+    check("recurring_frequency", sql`${t.frequency} in ('weekly', 'monthly', 'yearly')`),
+    check("recurring_end", sql`${t.endDate} is null or ${t.endDate} >= ${t.startDate}`),
+  ],
+);
