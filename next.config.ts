@@ -1,8 +1,12 @@
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
+import { SECURITY_HEADERS } from "./src/lib/security";
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  async headers() {
+    return [{ source: "/:path*", headers: SECURITY_HEADERS }];
+  },
   // Dev logs print Server Function arguments (amounts, notes). Never log them.
   logging: { serverFunctions: false },
   // pdfkit reads its own files at runtime; keep it out of the bundle
