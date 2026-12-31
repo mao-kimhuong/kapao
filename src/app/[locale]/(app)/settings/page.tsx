@@ -5,8 +5,11 @@ import { PageHeader } from "@/components/page-header";
 import { Link } from "@/i18n/navigation";
 import { DEFAULT_TIME_ZONE } from "@/lib/dates";
 import { getContext } from "@/server/context";
+import { getLinkForUser } from "@/server/services/telegram";
+import { telegramConfigured } from "@/server/telegram/api";
 import { AccountSection } from "./account-section";
 import { SettingsForm } from "./settings-form";
+import { TelegramSection } from "./telegram-section";
 
 export async function generateMetadata() {
   const t = await getTranslations("settings");
@@ -14,7 +17,8 @@ export async function generateMetadata() {
 }
 
 export default async function SettingsPage() {
-  const { user, settings } = await getContext();
+  const { user, userId, settings } = await getContext();
+  const telegram = await getLinkForUser(userId);
   const t = await getTranslations();
   const zones = Intl.supportedValuesOf("timeZone");
   const timezones = [DEFAULT_TIME_ZONE, ...zones.filter((z) => z !== DEFAULT_TIME_ZONE)];
@@ -30,6 +34,16 @@ export default async function SettingsPage() {
       </section>
 
       <SettingsForm settings={settings} timezones={timezones} />
+
+      <section className="flex flex-col gap-3 rounded-[16px] bg-surface p-4">
+        <h2 className="text-lg font-semibold">{t("settings.telegram")}</h2>
+        <TelegramSection
+          key={telegram ? "on" : "off"}
+          configured={telegramConfigured()}
+          connected={telegram !== null}
+          summaryOn={telegram?.summaryOn ?? false}
+        />
+      </section>
 
       <section className="flex flex-col gap-2">
         <Link href="/settings/categories" className="flex min-h-14 items-center justify-between rounded-[16px] bg-surface px-4">

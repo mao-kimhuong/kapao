@@ -170,3 +170,9 @@ export function percentChange(current: string, previous: string, currency: Curre
   const pct = (abs * 200n + prev) / (prev * 2n);
   return Number(diff < 0n ? -pct : pct);
 }
+
+/** A stored amount ("12300.00") as the user would type it ("12300", "5.5"). */
+export function toInputAmount(amount: string, currency: Currency): string {
+  if (currency === "KHR") return amount.replace(/\.0+$/, "");
+  return amount.includes(".") ? amount.replace(/0+$/, "").replace(/\.$/, "") : amount;
+}

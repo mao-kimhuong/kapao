@@ -1,5 +1,7 @@
 import { sql } from "drizzle-orm";
 import {
+  bigint,
+  boolean,
   check,
   date,
   foreignKey,
@@ -176,5 +178,59 @@ export const transfers = pgTable(
       "transfers_not_same",
       sql`${t.fromWalletId} <> ${t.toWalletId} or ${t.fromCurrency} <> ${t.toCurrency}`,
     ),
+  ],
+);
+
+// Telegram (stage 2). One Telegram account per Kapao account.
+export const telegramLinks = pgTable(
+  "telegram_links",
+  {
+    userId: userId().primaryKey(),
+    telegramUserId: bigint("telegram_user_id", { mode: "number" }).notNull().unique(),
+    chatId: bigint("chat_id", { mode: "number" }).notNull(),
+    summaryOn: boolean("summary_on").notNull().default(false),
+    locale: text("locale").notNull().default("km"),
+    lastSummaryDate: date("last_summary_date", { mode: "string" }),
+    ...timestamps,
+  },
+  (t) => [check("telegram_links_locale", sql`${t.locale} in ('en', 'km')`)],
+);
+
+/** One-time codes for Settings > Connect Telegram. Only the hash is stored. */
+export const telegramLinkCodes = pgTable(
+  "telegram_link_codes",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: userId(),
+    codeHash: text("code_hash").notNull().unique(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    usedAt: timestamp("used_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("telegram_link_codes_user_idx").on(t.userId)],
+);
+
+/** Update ids already handled, so a repeated delivery saves once. No user_id: Telegram's own id. */
+export const telegramUpdates = pgTable("telegram_updates", {
+  updateId: bigint("update_id", { mode: "number" }).primaryKey(),
+  receivedAt: timestamp("received_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** A record waiting for "riel or dollars?" (no sign and under 1,000). */
+export const telegramDrafts = pgTable(
+  "telegram_drafts",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: userId(),
+    type: text("type").notNull(),
+    amount: text("amount").notNull(),
+    words: text("words").notNull().default(""),
+    date: date("date", { mode: "string" }).notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("telegram_drafts_user_idx").on(t.userId),
+    check("telegram_drafts_type", sql`${t.type} in ('income', 'expense')`),
   ],
 );

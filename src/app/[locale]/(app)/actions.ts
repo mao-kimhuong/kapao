@@ -22,7 +22,9 @@ import {
   type Transaction,
   type TransactionFilters,
 } from "@/server/services/transactions";
+import { createLinkCode, setSummaryOn, unlinkTelegram } from "@/server/services/telegram";
 import { createTransfer, deleteTransfer, restoreTransfer } from "@/server/services/transfers";
+import { telegramConfigured } from "@/server/telegram/api";
 import { createWallet, removeWallet, setWalletArchived, updateWallet } from "@/server/services/wallets";
 
 export type ActionResult<T = null> = { ok: true; data: T } | { ok: false; error: ServiceErrorCode | "generic" };
@@ -149,4 +151,21 @@ export async function deleteAccount(confirm: string) {
     (await cookies()).delete(THEME_COOKIE);
   }
   return result;
+}
+
+/** A one-time link that opens the bot with a fresh code (valid 10 minutes). */
+export async function connectTelegram() {
+  return run(async (userId) => {
+    if (!telegramConfigured()) throw new ServiceError("invalid");
+    const { code } = await createLinkCode(userId);
+    return { url: `https://t.me/${process.env.TELEGRAM_BOT_USERNAME}?start=${code}` };
+  }, false);
+}
+
+export async function disconnectTelegram() {
+  return run((userId) => unlinkTelegram(userId));
+}
+
+export async function setTelegramSummary(on: boolean) {
+  return run((userId) => setSummaryOn(userId, on === true));
 }

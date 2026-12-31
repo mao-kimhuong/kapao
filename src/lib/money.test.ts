@@ -106,3 +106,13 @@ describe("report helpers", () => {
     expect(percentChange("100", "100", "USD")).toBe(0);
   });
 });
+
+describe("toInputAmount", () => {
+  it("turns stored amounts back into typed ones", async () => {
+    const { toInputAmount } = await import("./money");
+    expect(toInputAmount("12300.00", "KHR")).toBe("12300");
+    expect(toInputAmount("5.50", "USD")).toBe("5.5");
+    expect(toInputAmount("10.00", "USD")).toBe("10");
+    expect(toInputAmount("100.00", "USD")).toBe("100");
+  });
+});

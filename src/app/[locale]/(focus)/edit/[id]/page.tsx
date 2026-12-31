@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { RecordForm } from "@/components/record-form";
 import { todayIn } from "@/lib/dates";
+import { toInputAmount } from "@/lib/money";
 import { getContext } from "@/server/context";
 import { listCategories } from "@/server/services/categories";
 import { ServiceError } from "@/server/services/errors";
@@ -27,7 +28,7 @@ export default async function EditPage({ params }: PageProps<"/[locale]/edit/[id
   // Archived items stay available only if this record already uses them
   const usable = <T extends { id: string; archived: boolean }>(items: T[], keep: string) =>
     items.filter((i) => !i.archived || i.id === keep);
-  const amount = record.currency === "KHR" ? record.amount.replace(/\.00$/, "") : record.amount.replace(/\.?0+$/, "");
+  const amount = toInputAmount(record.amount, record.currency);
   return (
     <RecordForm
       id={record.id}
