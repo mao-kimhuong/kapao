@@ -17,3 +17,15 @@
 - **Dev logging of Server Function arguments is off** (`logging.serverFunctions: false`). Next 16 prints action arguments in the dev terminal, which would log amounts and notes.
 - **History search sits in the address (`?q=`).** That keeps links and the back button working, but hosting logs may record the search words. Move search to a POST if that becomes a concern.
 - **`npm run db:migrate` loads `.env.local`** in `drizzle.config.ts`. Migrations were run on the dev branch on 2026-12-31 with the user's OK.
+
+## 2026-12-31 Stage 2
+
+- **grammY's `Api` client, our own update handler.** The webhook route reads the update itself and calls `handleUpdate(api, update)`. No `Bot` instance, so there is no `getMe` call on every cold start, and tests pass a fake API.
+- **Repeat protection in two layers.** `telegram_updates` keeps each update id (rows older than 7 days are removed by the daily job). Records from Telegram also get `client_id = telegram:<update_id>`, so even a retry after a failure saves once. When handling fails, the update id is forgotten and the route returns 500, so Telegram retries.
+- **`telegram_drafts` table** (not in the plan) holds a record while the bot asks "riel or dollars?". A draft is taken once and expires after 1 hour.
+- **Telegram records go to the first active wallet.** Picking a wallet in chat can come later.
+- **Keywords for categories** (`fuel` is Transport, `coffee` is Food, and more in `src/lib/telegram/parse.ts`). An exact category name keeps no note; a keyword keeps the word as the note; an unknown word goes to Other with the word as the note, as the plan says.
+- **The bot has its own language** (`telegram_links.locale`), copied from Settings when connecting and changed with /language.
+- **One Telegram account per Kapao account.** Connecting a Telegram account that was linked elsewhere moves it.
+- **The daily summary is claimed per local day** (`last_summary_date`), so a second run on the same day sends nothing.
+- **Callback data uses 22-character ids** (uuid as base64url) to fit Telegram's 64-byte limit. Every lookup still filters by the linked user's id.

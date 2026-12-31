@@ -6,4 +6,7 @@ Put values in `.env.local` yourself. Never paste them into a chat.
 2. **Cookie secret**: run `openssl rand -base64 32`.
 3. **Google**: on the dev branch you can test with Neon's shared keys. Before launch, create your own OAuth client in Google Cloud (type: Web application). Redirect URI: `{NEON_AUTH_BASE_URL}/callback/google`. Add the keys in the Neon Console, add your domain to trusted domains, and publish the consent screen.
 4. **Vercel**: import the Git repository and add the same variables. Preview should use the dev branch, Production the main branch.
-5. **Telegram (stage 2)**: create the bot with @BotFather.
+5. **Telegram (stage 2)**: create the bot with @BotFather. Put the token in `TELEGRAM_BOT_TOKEN` and the username (without @) in `TELEGRAM_BOT_USERNAME`. For `TELEGRAM_WEBHOOK_SECRET` and `CRON_SECRET`, run `openssl rand -hex 32` once for each (letters and digits only, which Telegram requires).
+   - **Local test:** run `npm run dev`, then `node --env-file=.env.local scripts/telegram-poll.mjs` in a second terminal, and message the bot. This only works while no webhook is set.
+   - **After deploying:** add the four values in Vercel, then run `node --env-file=.env.local scripts/telegram-setup.mjs https://your-app.vercel.app`. That sets the webhook and the command menu. Vercel runs the daily summary from `vercel.json` and sends `CRON_SECRET` itself.
+   - Use a separate bot for production, so local polling never takes messages meant for the live app.
