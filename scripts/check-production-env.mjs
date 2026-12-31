@@ -90,6 +90,12 @@ if (prod.NEON_API_KEY && prod.NEON_PROJECT_ID && prodDb) {
     report(endpoint.type === "read_write", "the endpoint can write (not a read replica)");
     report(prod.NEON_BRANCH_ID === endpoint.branch_id, "NEON_BRANCH_ID (used to delete logins) is that same branch");
 
+    if ((prod.NEXT_PUBLIC_APP_URL ?? "").startsWith("https://")) {
+      const site = new URL(prod.NEXT_PUBLIC_APP_URL).origin;
+      const { domains } = await api(`/branches/${endpoint.branch_id}/auth/domains`);
+      report((domains ?? []).some((d) => d.domain === site), `${site} is a trusted domain on that branch (fix: node scripts/neon-trusted-domain.mjs <file> --add)`);
+    }
+
     const { providers } = await api(`/branches/${endpoint.branch_id}/auth/oauth_providers`);
     const google = (providers ?? []).find((p) => p.id === "google");
     if (!google) {
