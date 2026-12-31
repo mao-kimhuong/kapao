@@ -93,7 +93,8 @@ if (prod.NEON_API_KEY && prod.NEON_PROJECT_ID && prodDb) {
     if ((prod.NEXT_PUBLIC_APP_URL ?? "").startsWith("https://")) {
       const site = new URL(prod.NEXT_PUBLIC_APP_URL).origin;
       const { domains } = await api(`/branches/${endpoint.branch_id}/auth/domains`);
-      report((domains ?? []).some((d) => d.domain === site), `${site} is a trusted domain on that branch (fix: node scripts/neon-trusted-domain.mjs <file> --add)`);
+      const trusted = (domains ?? []).some((d) => d.domain === site);
+      report(trusted, `${site} is a trusted domain on that branch${trusted ? "" : " (fix: node scripts/neon-trusted-domain.mjs <file> --add)"}`);
     }
 
     const { providers } = await api(`/branches/${endpoint.branch_id}/auth/oauth_providers`);
