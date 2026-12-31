@@ -74,3 +74,7 @@
 - **Account deletion deletes the login with the Neon API** (`DELETE /projects/{project}/branches/{branch}/auth/users/{id}`, beta). The user is signed out first, which ends the session.
 - **Backups:** Neon point-in-time restore is the main path; a logical export (`src/server/backup.ts`) is tested in CI with every table filled. Docker was not needed.
 - **Legal texts are drafts** with operator placeholders in `src/lib/legal.ts` and a visible DRAFT banner until reviewed.
+
+## 2026-12-31 Correction
+
+- **The database in `.env.local` was the Neon branch named "production" (the default branch), not a dev branch.** The production check found it through the Neon API. So the migrations, test accounts and backup test described above as "on dev" ran on that branch. Test accounts' Kapao data was deleted; their logins (kapao-test-…@example.com) remain. Fix: create a real `dev` branch for `.env.local` and keep "production" for Vercel only.

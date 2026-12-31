@@ -86,7 +86,7 @@ if (prod.NEON_API_KEY && prod.NEON_PROJECT_ID && prodDb) {
     const { branch } = await api(`/branches/${endpoint.branch_id}`);
     console.log(`info Neon branch of production DATABASE_URL: "${branch.name}" (default: ${branch.default}, protected: ${branch.protected})`);
     report(branch.default === true || branch.primary === true, "it is the project's default (production) branch");
-    report(branch.protected === true, "the production branch is protected", true);
+    report(branch.protected === true, branch.protected ? "the production branch is protected" : "the production branch is not protected (recommended: Neon Console > Branches > production > Protect)", true);
     report(endpoint.type === "read_write", "the endpoint can write (not a read replica)");
     report(prod.NEON_BRANCH_ID === endpoint.branch_id, "NEON_BRANCH_ID (used to delete logins) is that same branch");
 
@@ -137,7 +137,9 @@ if (prod.NEON_AUTH_BASE_URL) {
 
 // 7. A harmless sign-in try on the live site, with a made-up account.
 //    The answer tells where sign-up and sign-in break.
-if ((prod.NEXT_PUBLIC_APP_URL ?? "").startsWith("https://")) {
+if (!(prod.NEXT_PUBLIC_APP_URL ?? "").startsWith("https://")) {
+  report(false, "live sign-in test skipped: set NEXT_PUBLIC_APP_URL to the https address of the site, then redeploy");
+} else {
   const app = prod.NEXT_PUBLIC_APP_URL.replace(/\/$/, "");
   try {
     const r = await fetch(`${app}/api/auth/sign-in/email`, {
