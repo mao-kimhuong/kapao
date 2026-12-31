@@ -4,7 +4,7 @@
 
 - **TypeScript 6.0.3, not 7.1.2.** `typescript-eslint` (used by `eslint-config-next` 16.5.3) refuses to run with TS 7 and supports `<6.1.0`. Step back to TS 7 when typescript-eslint supports it.
 - **Cache Components off.** `create-next-app` turned on `cacheComponents` and `partialPrefetching`. Every Kapao page shows one user's private data, so there is nothing to put in a shared static shell, and the mode forces a `<Suspense>` boundary around every session read. Pages render per request.
-- **`user_id` is `text`, no foreign key to `neon_auth`.** The Neon Auth docs do not document the user table or id type. Better Auth ids are strings; `text` stores both uuid and string ids. App tables are cleaned up by our own delete-account service instead of a cascade.
+- **`user_id` is `uuid` with a foreign key to `neon_auth.user(id) ON DELETE CASCADE`.** The docs do not say, so I checked the dev database: `neon_auth.user.id` is `uuid`. When an admin removes a login, its Kapao data goes with it. Tests create a stand-in `neon_auth.user` table in PGlite.
 - **Auth is created lazily** (`getAuth()`). `createNeonAuth` throws when the cookie secret is missing, which would break `next build` without keys.
 - **Database driver: `drizzle-orm/neon-http`.** It needs no WebSocket (local Node 20 has none). Services do not rely on interactive transactions: first-login setup and account deletion are written so running them again is safe.
 - **Tests use PGlite** (real Postgres in WASM) with the same migrations, so isolation and report SQL are tested without a Neon account.
