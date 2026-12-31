@@ -1,7 +1,8 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { useState, useTransition } from "react";
+import { useId, useState, useTransition } from "react";
+import { Eye, EyeOff } from "lucide-react";
 import { Link, useRouter } from "@/i18n/navigation";
 import { authClient } from "@/lib/auth-client";
 
@@ -70,21 +71,47 @@ function Messages({ error, notice }: { error: string | null; notice: string | nu
 }
 
 function Field(props: { label: string; name: string; type?: string; autoComplete?: string; hint?: string; minLength?: number; defaultValue?: string }) {
+  const t = useTranslations("auth");
+  const id = useId();
+  const [visible, setVisible] = useState(false);
+  const password = props.type === "password";
   return (
-    <label className="flex flex-col gap-1">
-      <span className="font-semibold">{props.label}</span>
-      <input
-        name={props.name}
-        type={props.type ?? "text"}
-        required
-        autoComplete={props.autoComplete}
-        minLength={props.minLength}
-        maxLength={200}
-        defaultValue={props.defaultValue}
-        className="field"
-      />
-      {props.hint ? <span className="text-sm text-muted">{props.hint}</span> : null}
-    </label>
+    <div className="flex flex-col gap-1">
+      <label htmlFor={id} className="font-semibold">
+        {props.label}
+      </label>
+      <div className="relative">
+        <input
+          id={id}
+          name={props.name}
+          type={password && visible ? "text" : (props.type ?? "text")}
+          required
+          autoComplete={props.autoComplete}
+          minLength={props.minLength}
+          maxLength={200}
+          defaultValue={props.defaultValue}
+          aria-describedby={props.hint ? `${id}-hint` : undefined}
+          className={`field ${password ? "pr-12" : ""}`}
+        />
+        {password ? (
+          <button
+            type="button"
+            onClick={() => setVisible((v) => !v)}
+            aria-label={t(visible ? "hidePassword" : "showPassword")}
+            aria-pressed={visible}
+            aria-controls={id}
+            className="absolute inset-y-0 right-0 flex w-12 items-center justify-center text-muted hover:text-text"
+          >
+            {visible ? <EyeOff size={20} aria-hidden /> : <Eye size={20} aria-hidden />}
+          </button>
+        ) : null}
+      </div>
+      {props.hint ? (
+        <span id={`${id}-hint`} className="text-sm text-muted">
+          {props.hint}
+        </span>
+      ) : null}
+    </div>
   );
 }
 

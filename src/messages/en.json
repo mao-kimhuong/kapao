@@ -144,7 +144,9 @@
     "notConfigured": "Sign-in is not set up yet. Add the Neon Auth keys to .env.local.",
     "tooMany": "Too many tries. Please wait a few minutes and try again.",
     "accountDeleted": "Your account and all your Kapao data are deleted.",
-    "dataDeleted": "Your Kapao data is deleted. Your login will be removed by the Kapao team within 30 days."
+    "dataDeleted": "Your Kapao data is deleted. Your login will be removed by the Kapao team within 30 days.",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password"
   },
   "home": {
     "left": "Left today",
@@ -541,11 +543,11 @@
       },
       {
         "title": "What we keep",
-        "body": "Your account: email address, name, and, if you sign in with Google, your Google account id. Your money notes: records, wallets, categories, transfers, budgets, recurring records, saving goals, debts, settings and the exchange rates you used. If you connect Telegram: your Telegram user id and chat id. If you use the AI helper: how many times you used it each month and how many tokens it used, not what you sent."
+        "body": "Your account: email address, name, and, if you sign in with Google, your Google account id, profile picture and the sign-in tokens Google gives. Neon Auth keeps your password only as a one-way hash, and keeps your sign-in sessions with the IP address and device type, until you sign out or they expire. Your money notes: records, wallets, categories, transfers, budgets, recurring records, saving goals, debts, settings and the exchange rates you used. If you connect Telegram: your Telegram user id and chat id, and, for up to an hour, a record waiting for your answer. If you use the AI helper: how many times you used it each month and how many tokens it used (not what you sent), and the last monthly summary written for you. To stop abuse we count sign-in tries and saves; these counts are kept with your IP address or email scrambled (hashed), and deleted after one day."
       },
       {
         "title": "What we do not do",
-        "body": "We do not sell your data, show ads, or use tracking or advertising cookies. We only use a cookie that keeps you signed in, and one that remembers your light or dark theme."
+        "body": "We do not sell your data, show ads, or use tracking or advertising cookies. We use only these cookies: the ones that keep you signed in, one that remembers your language, and one that remembers your light or dark theme."
       },
       {
         "title": "Who else sees your data",
@@ -557,15 +559,15 @@
       },
       {
         "title": "How long we keep it",
-        "body": "We keep your notes until you delete them or your account. Deleted records can be restored for a short time and are then removed when you delete your account. Error logs contain no amounts, notes, emails or message text and are kept for up to 30 days."
+        "body": "We keep your notes until you delete them or your account. When you delete a record you can undo it straight away; after that it stays hidden for 30 days, so it can be recovered if you ask us, and is then removed for good. When you delete your account, all your Kapao data is removed at once. Copies can stay in our database provider's backup history for a few more days, until that history runs out. Error logs contain no amounts, notes, emails or message text. Our hosting provider also keeps short request logs (page addresses and IP addresses). Both kinds of log are kept for at most 30 days."
       },
       {
         "title": "Your choices",
-        "body": "You can export all your records (CSV, Excel, PDF) in Settings at any time. You can delete your account in Settings: this deletes all your Kapao data and your login. You can disconnect Telegram and turn off the AI helper at any time. To ask what we hold about you, or to correct it, write to {email}."
+        "body": "You can export all your records (CSV or Excel) and a PDF report for any month in Settings at any time. You can delete your account in Settings: this deletes all your Kapao data and your login. You can disconnect Telegram and turn off the AI helper at any time. To ask what we hold about you, or to correct it, write to {email}."
       },
       {
         "title": "Security",
-        "body": "Connections are encrypted (HTTPS). Passwords are handled by Neon Auth and are never seen by Kapao. Sign in is limited against guessing. Only you, and people you share a wallet with, can see your notes."
+        "body": "Connections are encrypted (HTTPS). When you sign in, your password passes through Kapao's server on its way to Neon Auth; Kapao never stores it or writes it to any log. Sign in is limited against guessing. Inside the app, only you and people you share a wallet with can see your notes."
       },
       {
         "title": "Children",
