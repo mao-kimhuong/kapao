@@ -56,7 +56,7 @@ export function AccountSection({ email }: { email: string }) {
             start(async () => {
               const result = await deleteAccount(confirm);
               if (!result.ok) return setError(t(`errors.${result.error}`));
-              router.replace("/sign-in");
+              router.replace(`/sign-in?deleted=${result.data.login === "deleted" ? "all" : "data"}`);
               router.refresh();
             })
           }

@@ -5,6 +5,7 @@ import { cookies } from "next/headers";
 import { THEME_COOKIE } from "@/lib/theme";
 import { hit, LIMITS } from "@/server/services/rate-limit";
 import { getAuth, requireUser } from "@/server/auth";
+import { deleteAuthUser } from "@/server/neon-admin";
 import { deleteAllUserData } from "@/server/services/account";
 import { draftFromImage, draftFromText, draftFromVoice, monthSummary, type AiDraft } from "@/server/services/ai";
 import { setAiConsent } from "@/server/services/ai-usage";
@@ -163,15 +164,25 @@ export async function removeCategoryAction(id: string) {
   return run((userId) => removeCategory(userId, id));
 }
 
-/** Deletes all Kapao data and signs out. The Neon Auth login stays (see DECISIONS.md). */
+/**
+ * Deletes everything: all Kapao data, the session, then the login itself
+ * (Neon API). Without the Neon admin keys the login stays and the user is
+ * told an admin will remove it.
+ */
 export async function deleteAccount(confirm: string) {
   if (confirm !== "DELETE") return { ok: false, error: "invalid" } as const;
+  const user = await requireUser();
   const result = await run((userId) => deleteAllUserData(userId), false);
-  if (result.ok) {
-    await getAuth().signOut();
-    (await cookies()).delete(THEME_COOKIE);
+  if (!result.ok) return result;
+  await getAuth().signOut();
+  (await cookies()).delete(THEME_COOKIE);
+  try {
+    const login = await deleteAuthUser(user.id);
+    return { ok: true, data: { login } } as const;
+  } catch (error) {
+    reportError(error, { where: "delete-login" });
+    return { ok: true, data: { login: "failed" as const } } as const;
   }
-  return result;
 }
 
 /** A one-time link that opens the bot with a fresh code (valid 10 minutes). */

@@ -142,7 +142,9 @@
     "userExists": "An account with this email already exists.",
     "weakPassword": "Use at least 8 characters.",
     "notConfigured": "Sign-in is not set up yet. Add the Neon Auth keys to .env.local.",
-    "tooMany": "Too many tries. Please wait a few minutes and try again."
+    "tooMany": "Too many tries. Please wait a few minutes and try again.",
+    "accountDeleted": "Your account and all your Kapao data are deleted.",
+    "dataDeleted": "Your Kapao data is deleted. Your login will be removed by the Kapao team within 30 days."
   },
   "home": {
     "left": "Left today",
