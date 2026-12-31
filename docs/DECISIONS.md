@@ -29,3 +29,16 @@
 - **One Telegram account per Kapao account.** Connecting a Telegram account that was linked elsewhere moves it.
 - **The daily summary is claimed per local day** (`last_summary_date`), so a second run on the same day sends nothing.
 - **Callback data uses 22-character ids** (uuid as base64url) to fit Telegram's 64-byte limit. Every lookup still filters by the linked user's id.
+
+## 2026-12-31 Stage 3
+
+- **Budgets have one currency each** (the main currency by default). Spending is converted into it in SQL with each record's own rate. Warnings: 80% ("near") and 100% ("over"), shown on Home, the Budgets page and in Telegram replies. No push notifications.
+- **Recurring dates count from the start date** (`occurrence(start, frequency, n)`), so a rule on the 31st goes 31 Jan, 28 Feb, 31 Mar and never drifts. Each made record has `client_id = recurring:<rule>:<n>`, and the rule only moves forward from the index it read, so two runs at once still make each record once.
+- **Recurring runs twice a day in practice:** a cron at 17:05 UTC (just after midnight in Phnom Penh) and a catch-up when the user opens the app. Records made late use the rate from Settings at that moment, like any new record.
+- **A rule whose wallet or category was archived pauses itself** instead of failing every day.
+- **Goal deposits are notes, not wallet movements.** Keeping savings in a wallet is what wallets and transfers are for; a goal only tracks progress. Withdrawals cannot go below zero.
+- **Debts always move money through a wallet**: lending takes it out, borrowing brings it in, payments move it back. Wallet balance SQL includes debts and payments; reports do not. A payment cannot be more than what is left, and the amount cannot drop below what was paid.
+- **Wallets and categories used by rules, debts or payments are archived, not deleted**, like those used by records.
+- **Excel: write-excel-file instead of exceljs.** exceljs 4.4.0 (last release 2024) pulls in `unzipper` (Zip Slip, high) and an old `uuid` (moderate). write-excel-file only writes files and has no open advisories. Money becomes a number only in the sheet cell, rounded for display.
+- **Formula injection:** text in CSV and Excel that starts with `= + - @`, tab or carriage return gets a leading apostrophe (`guardFormula`). Excel cells are always string cells, never formulas.
+- **PDF: pdfkit with Noto Sans Khmer + Noto Sans, embedded.** Kantumruy Pro is only published as a variable font, which pdfkit does not embed reliably. Noto Sans Khmer has no Latin letters or digits, so each line is split into Khmer and Latin runs, each drawn with its own font. Khmer shaping (subscripts, pre-base vowels) was checked by rendering the PDF to an image.
