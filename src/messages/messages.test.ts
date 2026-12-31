@@ -17,3 +17,13 @@ describe("messages", () => {
     expect(JSON.stringify(km)).not.toMatch(/[០-៩]/);
   });
 });
+
+describe("offline page", () => {
+  it("matches the messages (run node scripts/build-offline.mjs)", async () => {
+    const { readFileSync } = await import("node:fs");
+    const html = readFileSync(new URL("../../public/offline.html", import.meta.url), "utf8");
+    for (const text of [km.offline.title, km.offline.body, en.offline.title, en.offline.body]) {
+      expect(html).toContain(text);
+    }
+  });
+});

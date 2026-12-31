@@ -267,6 +267,7 @@
   },
   "offline": {
     "title": "You are offline",
-    "body": "Kapao needs the internet to show your records. Check your connection and try again."
+    "body": "Kapao needs the internet to show your records. Check your connection and try again.",
+    "retry": "Try again"
   }
 }
