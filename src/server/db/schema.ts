@@ -503,3 +503,14 @@ export const walletInvites = pgTable(
     check("wallet_invites_role", sql`${t.role} in ('editor', 'viewer')`),
   ],
 );
+
+// Before launch: rate limits. Keys are hashed (no plain IPs or emails).
+export const rateLimits = pgTable(
+  "rate_limits",
+  {
+    key: text("key").notNull(),
+    windowStart: timestamp("window_start", { withTimezone: true }).notNull(),
+    count: integer("count").notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.key, t.windowStart] }), index("rate_limits_window_idx").on(t.windowStart)],
+);

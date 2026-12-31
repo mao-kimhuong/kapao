@@ -2,6 +2,7 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import type { Update } from "grammy/types";
 import { cleanupTelegram, claimSummary, dueSummaries, forgetUpdate, markUpdateSeen } from "../services/telegram";
 import { handleUpdate, reportText, type BotApi } from "./bot";
+import { cleanupRateLimits, hit, LIMITS } from "../services/rate-limit";
 
 /** Compares secrets in constant time. False when either is missing. */
 export function secretMatches(given: string | null | undefined, expected: string | undefined): boolean {
@@ -33,6 +34,11 @@ export async function handleWebhookRequest(
   if (!Number.isSafeInteger(update?.update_id)) return Response.json({ error: "bad_request" }, { status: 400 });
 
   if (!(await markUpdateSeen(update.update_id))) return Response.json({ ok: true, repeat: true });
+  // Too many messages from one Telegram account: skip quietly (Telegram must not retry)
+  const fromId = update.message?.from?.id ?? update.callback_query?.from.id;
+  if (fromId !== undefined && !(await hit(LIMITS.telegram, `tg:${fromId}`)).ok) {
+    return Response.json({ ok: true, limited: true });
+  }
   try {
     await handleUpdate(deps.api, update, deps.now);
   } catch (error) {
@@ -59,6 +65,7 @@ export async function sendDailySummaries(api: BotApi, now = new Date()): Promise
     }
   }
   await cleanupTelegram(now);
+  await cleanupRateLimits(now);
   return { sent, failed };
 }
 

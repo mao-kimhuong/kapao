@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { THEME_COOKIE } from "@/lib/theme";
+import { hit, LIMITS } from "@/server/services/rate-limit";
 import { getAuth, requireUser } from "@/server/auth";
 import { deleteAllUserData } from "@/server/services/account";
 import { draftFromImage, draftFromText, draftFromVoice, monthSummary, type AiDraft } from "@/server/services/ai";
@@ -52,6 +53,8 @@ export type ActionResult<T = null> = { ok: true; data: T } | { ok: false; error:
  */
 async function run<T>(fn: (userId: string) => Promise<T>, refresh = true): Promise<ActionResult<T>> {
   const user = await requireUser();
+  // Changes are limited per user (reads are not)
+  if (refresh && !(await hit(LIMITS.writes, user.id)).ok) return { ok: false, error: "rate_limited" };
   try {
     const data = await fn(user.id);
     if (refresh) revalidatePath("/[locale]", "layout");

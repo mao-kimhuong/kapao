@@ -6,6 +6,7 @@ import { Link, useRouter } from "@/i18n/navigation";
 import { authClient } from "@/lib/auth-client";
 
 type AuthMessageKey =
+  | "tooMany"
   | "invalidCredentials"
   | "emailNotVerified"
   | "userExists"
@@ -16,6 +17,7 @@ type AuthMessageKey =
 function errorKey(error: unknown): AuthMessageKey | null {
   const e = error as { code?: string; message?: string; status?: number } | null;
   const code = `${e?.code ?? ""} ${e?.message ?? ""}`.toLowerCase();
+  if (e?.status === 429 || code.includes("rate_limited") || code.includes("too many")) return "tooMany";
   if (code.includes("not_verified") || code.includes("not verified")) return "emailNotVerified";
   if (code.includes("exist")) return "userExists";
   if (code.includes("password_too_short") || code.includes("too short") || code.includes("weak")) return "weakPassword";

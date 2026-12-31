@@ -102,7 +102,8 @@
     "not_allowed": "You do not have permission to do this.",
     "invite_invalid": "This invitation link is not valid. It may have expired, been used or been cancelled.",
     "invite_own": "This is your own wallet.",
-    "members_full": "This wallet already has the most members it can have (10)."
+    "members_full": "This wallet already has the most members it can have (10).",
+    "rate_limited": "You are saving very fast. Please wait a few minutes and try again."
   },
   "auth": {
     "signInTitle": "Sign in",
@@ -140,7 +141,8 @@
     "emailNotVerified": "Please verify your email first.",
     "userExists": "An account with this email already exists.",
     "weakPassword": "Use at least 8 characters.",
-    "notConfigured": "Sign-in is not set up yet. Add the Neon Auth keys to .env.local."
+    "notConfigured": "Sign-in is not set up yet. Add the Neon Auth keys to .env.local.",
+    "tooMany": "Too many tries. Please wait a few minutes and try again."
   },
   "home": {
     "left": "Left today",

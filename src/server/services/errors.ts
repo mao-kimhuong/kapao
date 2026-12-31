@@ -16,7 +16,8 @@ export type ServiceErrorCode =
   | "not_allowed"
   | "invite_invalid"
   | "invite_own"
-  | "members_full";
+  | "members_full"
+  | "rate_limited";
 
 /** An expected failure. `code` maps to a message in the `errors` namespace. */
 export class ServiceError extends Error {
